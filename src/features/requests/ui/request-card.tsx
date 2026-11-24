@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { X, AlertTriangle } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import { posterUrl } from '@/shared/api/tmdb/client'
 import { Badge } from '@/shared/ui/badge'
@@ -10,6 +10,7 @@ import {
   REQUEST_STATUS_COLORS,
 } from '../types/request.types'
 import { useCancelRequest } from '../hooks/use-requests'
+import { isRequestStuck } from '../lib/request-health'
 import { DownloadProgress } from './download-progress'
 
 interface RequestCardProps {
@@ -61,6 +62,12 @@ export function RequestCard({ request }: RequestCardProps) {
           </p>
         )}
         <DownloadProgress request={request} className="mt-1" />
+        {isRequestStuck(request) && (
+          <p className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
+            <AlertTriangle className="size-3 shrink-0" />
+            Parece travado — nenhum release encontrado ainda. O admin foi avisado.
+          </p>
+        )}
         <div className="flex items-center justify-between mt-auto" onClick={(e) => e.stopPropagation()}>
           <span className="text-sm text-muted-foreground">
             {new Date(request.created_at).toLocaleDateString('pt-BR')}
