@@ -47,9 +47,11 @@ export function AdminRequestsDashboard() {
       !(r.media_type === "movie" && releases.get(r.tmdb_id) && releases.get(r.tmdb_id)!.phase !== "released"),
   );
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-  const count = (s: Request["status"][]) => filtered.filter((r) => s.includes(r.status)).length;
+  // O mesmo título pedido por várias pessoas conta uma vez só.
+  const titles = (list: Request[]) => new Set(list.map((r) => `${r.media_type ?? "movie"}:${r.tmdb_id}`)).size;
+  const count = (s: Request["status"][]) => titles(filtered.filter((r) => s.includes(r.status)));
   const summary = [
-    { label: t("Precisam de atenção"), value: stuck.length, tone: stuck.length ? "text-amber-400" : "" },
+    { label: t("Precisam de atenção"), value: titles(stuck), tone: stuck.length ? "text-amber-400" : "" },
     { label: t("Baixando"), value: count(["downloading"]) },
     { label: t("A caminho"), value: count(["pending", "approved"]) },
     { label: t("Disponíveis"), value: count(["done"]) },
@@ -86,11 +88,19 @@ export function AdminRequestsDashboard() {
           <div key={s.label}>
             <dt className="text-sm text-muted-foreground">{s.label}</dt>
             <dd className={`text-2xl font-semibold tabular-nums ${s.tone ?? ""}`}>
-              {isLoading ? "–" : s.value}
+              {isLoading ? <span className="my-1 block h-6 w-8 animate-pulse rounded bg-muted" aria-hidden /> : s.value}
             </dd>
           </div>
         ))}
       </dl>
+
+      {!users && (
+        <div className="flex gap-2 overflow-hidden" aria-hidden>
+          {[16, 28, 24, 30, 22].map((w, i) => (
+            <div key={i} className="h-9 shrink-0 animate-pulse rounded-full bg-muted/70" style={{ width: `${w * 0.25}rem` }} />
+          ))}
+        </div>
+      )}
 
       {requesters.length > 0 && (
         <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-[4vw] sm:px-[4vw]">
@@ -167,17 +177,35 @@ function PersonChip({
   );
 }
 
+/** Mesmo desenho do RequestGroups: colunas com título e cards de pedido. */
 function ListSkeleton() {
   return (
-    <div className="grid gap-x-12 gap-y-4 lg:grid-cols-2">
-      {Array.from({ length: 4 }, (_, i) => (
-        <div key={i} className="flex items-center gap-4 py-2">
-          <div className="aspect-video w-36 animate-pulse rounded-md bg-muted sm:w-52" />
-          <div className="flex-1 space-y-2">
-            <div className="h-5 w-1/2 animate-pulse rounded bg-muted" />
-            <div className="h-4 w-1/3 animate-pulse rounded bg-muted" />
+    <div className="grid items-start gap-x-12 gap-y-10 lg:grid-cols-2 2xl:grid-cols-3" aria-hidden>
+      {[3, 4, 2].map((rows, g) => (
+        <section key={g} className={`min-w-0 ${g === 2 ? "hidden 2xl:block" : ""}`}>
+          <div className="flex items-baseline gap-2 border-b pb-2.5">
+            <div className="h-6 w-36 animate-pulse rounded bg-muted" />
+            <div className="h-4 w-4 animate-pulse rounded bg-muted/70" />
           </div>
-        </div>
+          <ul className="divide-y">
+            {Array.from({ length: rows }, (_, i) => (
+              <li key={i} className="flex items-center gap-4 py-3">
+                <div className="aspect-video w-36 shrink-0 animate-pulse rounded-md bg-muted sm:w-52" />
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="h-5 animate-pulse rounded bg-muted" style={{ width: `${45 + ((i * 17 + g * 11) % 35)}%` }} />
+                    <div className="h-4 w-16 shrink-0 animate-pulse rounded bg-muted/70" />
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <div className="size-5 shrink-0 animate-pulse rounded-full bg-muted" />
+                    <div className="h-4 w-2/3 animate-pulse rounded bg-muted/70" />
+                  </div>
+                  {g === 0 && <div className="mt-0.5 h-1.5 w-full animate-pulse rounded-full bg-muted/70" />}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       ))}
     </div>
   );

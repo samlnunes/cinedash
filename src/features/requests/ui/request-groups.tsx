@@ -39,7 +39,46 @@ interface RequestGroupsProps {
 }
 
 /** Grupos lado a lado em telas largas (uma coluna por grupo com itens). */
-export function RequestGroups({ requests, lead, showRequester = false }: RequestGroupsProps) {
+/** Ordem de avanço: o card juntado mostra o pedido mais adiantado. */
+const RANK: Record<RequestStatus, number> = { done: 4, downloading: 3, approved: 2, pending: 1, rejected: 0 }
+
+interface Merged extends WithRequester {
+  others: (Requester | null)[]
+  ids: string[]
+}
+
+/** O mesmo título pedido por várias pessoas vira um item só, com todos que pediram. */
+function mergeSameTitle(requests: WithRequester[]): Merged[] {
+  const byKey = new Map<string, WithRequester[]>()
+  for (const r of requests) {
+    const key = `${r.media_type ?? 'movie'}:${r.tmdb_id}`
+    byKey.set(key, [...(byKey.get(key) ?? []), r])
+  }
+  return [...byKey.values()].map((list) => {
+    // Quem pediu primeiro vem antes; o status é o do pedido mais adiantado.
+    const sorted = [...list].sort((a, b) => a.created_at.localeCompare(b.created_at))
+    const lead = list.reduce((best, r) => (RANK[r.status] > RANK[best.status] ? r : best), list[0])
+    const first = sorted[0]
+    return {
+      ...lead,
+      created_at: first.created_at,
+      profiles: first.profiles,
+      others: sorted.slice(1).map((r) => r.profiles ?? null),
+      ids: sorted.map((r) => r.id),
+    }
+  })
+}
+
+export function RequestGroups({ requests: rawRequests, lead: rawLead, showRequester = false }: RequestGroupsProps) {
+  // Só o admin vê pedidos de várias pessoas; ali o mesmo título aparece uma vez.
+  const requests: Merged[] = showRequester
+    ? mergeSameTitle(rawRequests)
+    : rawRequests.map((r) => ({ ...r, others: [], ids: [r.id] }))
+  const leadKeys = new Set(rawLead?.requests.map((r) => `${r.media_type ?? 'movie'}:${r.tmdb_id}`))
+  const lead = rawLead && {
+    ...rawLead,
+    requests: requests.filter((r) => leadKeys.has(`${r.media_type ?? 'movie'}:${r.tmdb_id}`)),
+  }
   const leadIds = new Set(lead?.requests.map((r) => r.id))
   const groups = [
     ...(lead && lead.requests.length > 0 ? [{ title: lead.title, items: lead.requests, note: lead.note }] : []),
@@ -72,6 +111,8 @@ export function RequestGroups({ requests, lead, showRequester = false }: Request
                 key={r.id}
                 request={r}
                 requester={showRequester ? (r.profiles ?? null) : undefined}
+                coRequesters={r.others}
+                groupIds={r.ids}
                 cancelMode={showRequester ? 'admin' : 'own'}
               />
             ))}

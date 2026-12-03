@@ -20,6 +20,10 @@ interface RequestCardProps {
   request: Request
   /** Quem pediu (só no admin). `undefined` = não mostrar. */
   requester?: Requester | null
+  /** Mesmo título pedido por mais gente (admin): todos aparecem juntos. */
+  coRequesters?: (Requester | null)[]
+  /** Ids de todos os pedidos juntados no card (o cancelar do admin leva todos). */
+  groupIds?: string[]
   /**
    * own: quem pediu cancela o próprio pedido enquanto não chegou.
    * admin: cancela qualquer pedido, em qualquer etapa (apaga o arquivo).
@@ -64,7 +68,8 @@ function useBackdrop(kind: 'movie' | 'tv', id: number) {
 }
 
 /** Linha de pedido: arte grande com a logo, título, detalhes e o status em texto. */
-export function RequestCard({ request, requester, cancelMode = 'own' }: RequestCardProps) {
+export function RequestCard({ request, requester, coRequesters = [], groupIds, cancelMode = 'own' }: RequestCardProps) {
+  const people = [requester ?? null, ...coRequesters]
   const cancel = useCancelRequest()
   const isTv = request.media_type === 'tv'
   // Filme ainda sem versão digital: não há o que baixar, então não é "travado".
@@ -122,14 +127,20 @@ export function RequestCard({ request, requester, cancelMode = 'own' }: RequestC
         <p className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
           {requester !== undefined && (
             <>
-              <Avatar className="size-5 shrink-0">
-                <AvatarImage src={requester?.avatar_url ?? undefined} />
-                <AvatarFallback className="text-[10px]">
-                  {(requester?.display_name ?? '?')[0]}
-                </AvatarFallback>
-              </Avatar>
-              <span className="truncate font-medium text-foreground/85">
-                {requester?.display_name ?? t('Alguém')}
+              <span className="flex shrink-0 -space-x-1.5">
+                {people.slice(0, 4).map((p, i) => (
+                  <Avatar key={i} className="size-5 ring-2 ring-background">
+                    <AvatarImage src={p?.avatar_url ?? undefined} />
+                    <AvatarFallback className="text-[10px]">{(p?.display_name ?? '?')[0]}</AvatarFallback>
+                  </Avatar>
+                ))}
+              </span>
+              <span className="truncate font-medium text-foreground/85" title={people.map((p) => p?.display_name ?? t('Alguém')).join(', ')}>
+                {people.length === 1
+                  ? (requester?.display_name ?? t('Alguém'))
+                  : people.length === 2
+                    ? t('{a} e {b}', { a: people[0]?.display_name ?? t('Alguém'), b: people[1]?.display_name ?? t('Alguém') })
+                    : t('{a} e mais {n}', { a: people[0]?.display_name ?? t('Alguém'), n: String(people.length - 1) })}
               </span>
               <span aria-hidden>·</span>
             </>
@@ -163,7 +174,7 @@ export function RequestCard({ request, requester, cancelMode = 'own' }: RequestC
         {/* Já no servidor não tem o que cancelar. */}
         {request.status !== 'done' && (cancelMode === 'admin' || request.status !== 'rejected') && (
           <CancelLink
-            onConfirm={() => cancel.mutate(request.id)}
+            onConfirm={() => cancel.mutate(groupIds ?? request.id)}
             pending={cancel.isPending}
             failed={cancel.isError}
             warnDelete={cancelMode === 'admin' && request.status !== 'rejected'}

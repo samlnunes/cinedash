@@ -26,6 +26,8 @@ export const requests: Record<string, string> = {
   Disponível: 'Available',
   Recusado: 'Declined',
   Alguém: 'Someone',
+  '{a} e {b}': '{a} and {b}',
+  '{a} e mais {n}': '{a} and {n} more',
   Filme: 'Movie',
   Série: 'Series',
   'pedido em {date}': 'requested {date}',

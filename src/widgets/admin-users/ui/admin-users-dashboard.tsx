@@ -74,17 +74,14 @@ export function AdminUsersDashboard() {
           {Array.from({ length: 6 }, (_, i) => (
             <li key={i} className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4">
               <div className="min-w-[10rem] flex-1 space-y-2">
-                <div className="h-4 w-28 animate-pulse rounded bg-muted" style={{ width: `${6 + ((i * 3) % 5)}rem` }} />
-                <div className="h-3 w-20 animate-pulse rounded bg-muted/70" />
+                <div className="h-5 animate-pulse rounded bg-muted" style={{ width: `${6 + ((i * 3) % 5)}rem` }} />
+                <div className="h-4 w-24 animate-pulse rounded bg-muted/70" />
               </div>
               <div className="flex items-center gap-2">
                 <div className="size-7 animate-pulse rounded-full bg-muted" />
-                <div className="h-9 w-40 animate-pulse rounded-md bg-muted/70" />
+                <div className="h-9 w-[13rem] animate-pulse rounded-md border bg-muted/40" />
               </div>
-              <div className="flex gap-3">
-                <div className="h-3 w-16 animate-pulse rounded bg-muted/70" />
-                <div className="h-3 w-14 animate-pulse rounded bg-muted/70" />
-              </div>
+              <div className="size-9 animate-pulse rounded-full bg-muted/60" />
             </li>
           ))}
         </ul>
