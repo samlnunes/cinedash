@@ -71,6 +71,8 @@ export interface MovieVideo {
   site: string
   type: string
   official: boolean
+  iso_639_1?: string
+  iso_3166_1?: string
 }
 
 export interface MovieVideosResponse {

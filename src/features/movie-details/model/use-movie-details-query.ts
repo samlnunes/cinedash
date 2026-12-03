@@ -1,23 +1,6 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { movieQueries, type MovieVideo } from '@/entities/movie'
-
-function selectTrailer(videos: MovieVideo[]): MovieVideo | null {
-  const youtubeVideos = videos.filter((v) => v.site === 'YouTube')
-
-  const officialTrailer = youtubeVideos.find(
-    (v) => v.type === 'Trailer' && v.official,
-  )
-  if (officialTrailer) return officialTrailer
-
-  const anyTrailer = youtubeVideos.find((v) => v.type === 'Trailer')
-  if (anyTrailer) return anyTrailer
-
-  const anyTeaser = youtubeVideos.find((v) => v.type === 'Teaser')
-  if (anyTeaser) return anyTeaser
-
-  return youtubeVideos[0] ?? null
-}
+import { movieQueries, selectTrailer } from '@/entities/movie'
 
 export function useMovieDetailsQuery(movieId: number) {
   const detail = useQuery(movieQueries.detail(movieId))

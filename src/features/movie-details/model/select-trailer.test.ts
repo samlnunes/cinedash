@@ -52,3 +52,26 @@ describe('selectTrailer', () => {
     expect(selectTrailer([vimeo, ytClip])).toBe(ytClip)
   })
 })
+
+describe('selectTrailer — idioma', () => {
+  const en = makeVideo({ id: 'en', key: 'en', official: true, iso_639_1: 'en', iso_3166_1: 'US' })
+  const ptPT = makeVideo({ id: 'pt', key: 'pt', official: true, iso_639_1: 'pt', iso_3166_1: 'PT' })
+  const leg = makeVideo({ id: 'leg', key: 'leg', name: 'Trailer Oficial Legendado', official: true, iso_639_1: 'pt', iso_3166_1: 'BR' })
+  const dub = makeVideo({ id: 'dub', key: 'dub', name: 'Trailer Oficial Dublado', official: true, iso_639_1: 'pt', iso_3166_1: 'BR' })
+
+  it('prefere dublado BR, depois legendado BR, depois Portugal, depois inglês', () => {
+    expect(selectTrailer([en, ptPT, leg, dub])).toBe(dub)
+    expect(selectTrailer([en, ptPT, leg])).toBe(leg)
+    expect(selectTrailer([en, ptPT])).toBe(ptPT)
+  })
+
+  it('teaser BR vence trailer em inglês', () => {
+    const teaserBR = makeVideo({ id: 't', key: 't', type: 'Teaser', iso_639_1: 'pt', iso_3166_1: 'BR' })
+    expect(selectTrailer([en, teaserBR])).toBe(teaserBR)
+  })
+
+  it('bastidores em português não vencem trailer em inglês', () => {
+    const bts = makeVideo({ id: 'b', key: 'b', type: 'Behind the Scenes', iso_639_1: 'pt', iso_3166_1: 'BR' })
+    expect(selectTrailer([bts, en])).toBe(en)
+  })
+})

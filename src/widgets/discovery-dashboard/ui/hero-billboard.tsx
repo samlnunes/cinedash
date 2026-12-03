@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import type { RecentJellyfinMovie } from "@/features/jellyfin";
+import { selectTrailer, VIDEO_LANGUAGE_PARAMS } from "@/entities/movie";
 
 const JELLYFIN_URL = import.meta.env.VITE_JELLYFIN_URL;
 const IMAGE_BASE = import.meta.env.VITE_TMDB_IMAGE_BASE;
@@ -20,13 +21,36 @@ const IMAGE_BASE = import.meta.env.VITE_TMDB_IMAGE_BASE;
 const AUTOPLAY_MS = 9000;
 /** Espera antes de começar o trailer (como na Netflix: primeiro a arte, depois o vídeo). */
 const TRAILER_DELAY_MS = 2500;
+/** Sem mexer o mouse por esse tempo (com trailer tocando), esconde as infos. */
+const IDLE_HIDE_MS = 3500;
 
-interface TmdbVideo {
-  key: string;
-  site: string;
-  type: string;
-  official: boolean;
-  iso_639_1?: string;
+const SOUND_PREF_KEY = "cinedash:trailer-sound";
+
+/** Preferência de som dos trailers; padrão = com som. */
+function readSoundPref(): boolean {
+  try {
+    return localStorage.getItem(SOUND_PREF_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+function writeSoundPref(on: boolean) {
+  try {
+    localStorage.setItem(SOUND_PREF_KEY, on ? "on" : "off");
+  } catch {
+    /* modo privado etc. */
+  }
+}
+
+/**
+ * O navegador só deixa tocar com som depois de alguma interação do usuário
+ * com a página; antes disso, desmutar faria o YouTube pausar o vídeo.
+ */
+function canPlayWithSound(): boolean {
+  const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } })
+    .userActivation;
+  return ua ? ua.hasBeenActive : true;
 }
 
 interface TmdbLogo {
@@ -47,24 +71,12 @@ interface BillboardData {
   trailerKey: string | null;
 }
 
-function pickTrailer(videos: TmdbVideo[]): string | null {
-  const yt = videos.filter((v) => v.site === "YouTube");
-  const rank = (v: TmdbVideo) =>
-    (v.type === "Trailer" ? 0 : v.type === "Teaser" ? 2 : 4) +
-    (v.official ? 0 : 1);
-  const best = (list: TmdbVideo[]) =>
-    [...list].sort((a, b) => rank(a) - rank(b))[0] ?? null;
-  // Preferência: trailer em PT (dublado/legendado), depois qualquer idioma.
-  const pt = best(yt.filter((v) => v.iso_639_1 === "pt" && v.type !== "Featurette"));
-  return (pt ?? best(yt))?.key ?? null;
-}
-
 async function fetchBillboard(tmdbId: string): Promise<BillboardData> {
   const params = new URLSearchParams({
     language: "pt-BR",
     append_to_response: "images,videos",
     include_image_language: "pt,en,null",
-    include_video_language: "pt,en,null",
+    include_video_language: VIDEO_LANGUAGE_PARAMS.include_video_language,
   });
   const res = await fetch(
     `https://api.themoviedb.org/3/movie/${tmdbId}?${params}`,
@@ -87,7 +99,7 @@ async function fetchBillboard(tmdbId: string): Promise<BillboardData> {
     runtime: d.runtime ?? null,
     genres: d.genres ?? [],
     logo,
-    trailerKey: pickTrailer(d.videos?.results ?? []),
+    trailerKey: selectTrailer(d.videos?.results ?? [])?.key ?? null,
   };
 }
 
@@ -125,6 +137,26 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
   const [paused, setPaused] = useState(false);
   const touchStart = useRef(0);
 
+  // Topo visível na tela? Fora dela, o trailer pausa (e retoma ao voltar).
+  const sectionRef = useRef<HTMLElement>(null);
+  const hasMovie = movies.length > 0;
+  const [inView, setInView] = useState(true);
+  const inViewRef = useRef(true);
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        const visible = entry.intersectionRatio >= 0.35;
+        inViewRef.current = visible;
+        setInView(visible);
+      },
+      { threshold: [0, 0.35, 1] },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMovie]);
+
   const queries = useQueries({
     queries: movies.map((m) => ({
       queryKey: ["hero-billboard", m.tmdb_id],
@@ -140,9 +172,21 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
 
   // --- trailer ---
   const canTrailer = useCanAutoplayTrailer();
+  const ytCommand = useCallback(
+    (func: string) =>
+      iframeRef.current?.contentWindow?.postMessage(
+        JSON.stringify({ event: "command", func, args: [] }),
+        "*",
+      ),
+    [],
+  );
   const [trailerArmed, setTrailerArmed] = useState(false); // iframe montado
   const [trailerPlaying, setTrailerPlaying] = useState(false); // vídeo de fato rodando
+  // `muted` = estado real do player (todo trailer começa mudo p/ o autoplay
+  // funcionar); `wantSound` = preferência do usuário, mantida entre trailers.
   const [muted, setMuted] = useState(true);
+  const wantSoundRef = useRef(readSoundPref());
+  const soundAppliedRef = useRef(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   const goTo = useCallback(
@@ -157,6 +201,8 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
   useEffect(() => {
     setTrailerArmed(false);
     setTrailerPlaying(false);
+    setMuted(true);
+    soundAppliedRef.current = false;
     if (!canTrailer || !data?.trailerKey) return;
     const t = setTimeout(() => setTrailerArmed(true), TRAILER_DELAY_MS);
     return () => clearTimeout(t);
@@ -180,7 +226,19 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
           : msg?.event === "infoDelivery"
             ? msg.info?.playerState
             : undefined;
-      if (state === 1) setTrailerPlaying(true);
+      if (state === 1) {
+        setTrailerPlaying(true);
+        // começou a tocar com o topo fora da tela: pausa até voltar
+        if (!inViewRef.current) ytCommand("pauseVideo");
+        // Aplica a preferência de som uma vez por trailer, quando ele começa.
+        if (!soundAppliedRef.current) {
+          soundAppliedRef.current = true;
+          if (wantSoundRef.current && canPlayWithSound()) {
+            ytCommand("unMute");
+            setMuted(false);
+          }
+        }
+      }
       if (state === 0) {
         // terminou: volta para a arte e segue para o próximo
         setTrailerPlaying(false);
@@ -190,25 +248,50 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [trailerArmed, goTo]);
-
-  const ytCommand = (func: string) =>
-    iframeRef.current?.contentWindow?.postMessage(
-      JSON.stringify({ event: "command", func, args: [] }),
-      "*",
-    );
+  }, [trailerArmed, goTo, ytCommand]);
 
   const toggleMute = () => {
-    ytCommand(muted ? "unMute" : "mute");
-    setMuted((m) => !m);
+    const nextMuted = !muted;
+    ytCommand(nextMuted ? "mute" : "unMute");
+    setMuted(nextMuted);
+    wantSoundRef.current = !nextMuted;
+    writeSoundPref(!nextMuted);
   };
+
+  useEffect(() => {
+    if (!trailerArmed) return;
+    ytCommand(inView ? "playVideo" : "pauseVideo");
+  }, [inView, trailerArmed, ytCommand]);
+
+  // Estilo Netflix: com o trailer tocando e sem mexer o mouse/teclado por
+  // alguns segundos, as infos somem e fica só o vídeo.
+  const [idle, setIdle] = useState(false);
+  useEffect(() => {
+    if (!trailerPlaying) {
+      setIdle(false);
+      return;
+    }
+    let t = setTimeout(() => setIdle(true), IDLE_HIDE_MS);
+    const wake = () => {
+      setIdle(false);
+      clearTimeout(t);
+      t = setTimeout(() => setIdle(true), IDLE_HIDE_MS);
+    };
+    const events = ["mousemove", "keydown", "touchstart", "wheel"] as const;
+    events.forEach((ev) => window.addEventListener(ev, wake, { passive: true }));
+    return () => {
+      clearTimeout(t);
+      events.forEach((ev) => window.removeEventListener(ev, wake));
+    };
+  }, [trailerPlaying]);
+  const fadeWhenIdle = `transition-opacity duration-700 ${idle ? "opacity-0" : "opacity-100"}`;
 
   // Rotação automática: para enquanto o trailer toca ou com mouse/foco em cima
   useEffect(() => {
-    if (count <= 1 || paused || trailerArmed) return;
+    if (count <= 1 || paused || trailerArmed || !inView) return;
     const t = setTimeout(() => goTo("next"), AUTOPLAY_MS);
     return () => clearTimeout(t);
-  }, [count, paused, trailerArmed, current, goTo]);
+  }, [count, paused, trailerArmed, inView, current, goTo]);
 
   // Pré-carrega arte e logo do próximo slide (evita "piscar" na troca)
   const nextMovie = movies[nextIndex];
@@ -246,6 +329,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
 
   return (
     <section
+      ref={sectionRef}
       aria-roledescription="carrossel"
       aria-label="Adicionados recentemente ao servidor"
       tabIndex={0}
@@ -313,18 +397,15 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
       </div>
 
       {/* Vinhetas (legibilidade do texto) */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/85 via-black/35 to-transparent" />
+      <div className={`pointer-events-none absolute inset-0 bg-gradient-to-r from-black/85 via-black/35 to-transparent ${fadeWhenIdle}`} />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-background via-background/60 to-transparent" />
 
       {/* Conteúdo */}
-      <div className="absolute inset-x-0 bottom-[12%] md:bottom-[18%] z-10">
+      <div
+        className={`absolute inset-x-0 bottom-[12%] md:bottom-[18%] z-10 ${fadeWhenIdle} ${idle ? "pointer-events-none" : ""}`}
+      >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-[min(90vw,40rem)]">
-            <p className="mb-3 inline-flex items-center gap-2 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.2em] text-white/80">
-              <span className="h-3.5 w-1 rounded-full bg-primary" />
-              Novo no servidor
-            </p>
-
             <HeroLogo
               key={movie.tmdb_id}
               loading={query?.isLoading ?? true}
@@ -429,7 +510,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
 
       {/* Indicadores */}
       {count > 1 && (
-        <div className="absolute inset-x-0 bottom-4 z-20 flex justify-center">
+        <div className={`absolute inset-x-0 bottom-4 z-20 flex justify-center ${fadeWhenIdle}`}>
           {movies.map((m, i) => (
             <button
               key={m.tmdb_id}

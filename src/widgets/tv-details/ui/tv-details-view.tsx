@@ -35,20 +35,9 @@ import {
 import { useJellyfinAvailability } from "@/features/jellyfin";
 import { StarRating } from "@/features/ratings";
 import { CreatePostModal } from "@/features/feed";
-import type { MovieVideo } from "@/entities/movie";
+import { selectTrailer } from "@/entities/movie";
 
 const JELLYFIN_URL = import.meta.env.VITE_JELLYFIN_URL;
-
-function selectTrailer(videos: MovieVideo[]): MovieVideo | null {
-  return (
-    videos.find(
-      (v) => v.site === "YouTube" && v.type === "Trailer" && v.official,
-    ) ??
-    videos.find((v) => v.site === "YouTube" && v.type === "Trailer") ??
-    videos.find((v) => v.site === "YouTube") ??
-    null
-  );
-}
 
 interface TvDetailsViewProps {
   tvId: number;

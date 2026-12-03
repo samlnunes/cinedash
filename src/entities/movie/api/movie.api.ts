@@ -1,4 +1,5 @@
 import { tmdbFetch } from '@/shared/api/tmdb/client'
+import { VIDEO_LANGUAGE_PARAMS } from '../lib/select-trailer'
 import type {
   Genre,
   Movie,
@@ -94,7 +95,7 @@ export function getMovieCredits(movieId: number) {
 
 export function getMovieVideos(movieId: number) {
   return tmdbFetch<MovieVideosResponse>(`/movie/${movieId}/videos`, {
-    language: 'pt-BR',
+    ...VIDEO_LANGUAGE_PARAMS,
   })
 }
 
@@ -130,7 +131,9 @@ export function getTvCredits(tvId: number) {
 }
 
 export function getTvVideos(tvId: number) {
-  return tmdbFetch<MovieVideosResponse>(`/tv/${tvId}/videos`, { language: 'pt-BR' })
+  return tmdbFetch<MovieVideosResponse>(`/tv/${tvId}/videos`, {
+    ...VIDEO_LANGUAGE_PARAMS,
+  })
 }
 
 export function getTvWatchProviders(tvId: number) {
