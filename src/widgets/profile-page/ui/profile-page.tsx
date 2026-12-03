@@ -1,8 +1,9 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import { PageHeader } from "@/shared/ui/page-header";
+import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import Cropper from "react-easy-crop";
 import type { Area } from "react-easy-crop";
-import { Camera } from "lucide-react";
+import { Camera, ChevronRight, Pencil, Star } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
@@ -15,6 +16,9 @@ import {
 } from "@/shared/ui/dialog";
 import { useAuthStore } from "@/features/auth";
 import { supabase } from "@/lib/supabase";
+import { posterUrl } from "@/shared/api/tmdb/client";
+import { useWatchlist } from "@/features/watchlist";
+import { useMyRequests, RequestCard } from "@/features/requests";
 
 async function getCroppedBlob(imageSrc: string, crop: Area): Promise<Blob> {
   const image = new Image();
@@ -67,6 +71,50 @@ export function ProfilePage() {
     setDisplayName(profile?.display_name);
   }, [profile]);
 
+  const [editOpen, setEditOpen] = useState(false);
+  const { data: watchlist } = useWatchlist();
+  const { data: requests } = useMyRequests();
+  const { data: posts } = useQuery({
+    queryKey: ["profile-posts", profile?.id],
+    enabled: !!profile?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("posts")
+        .select("id, title, poster_path, rating, body, created_at")
+        .eq("user_id", profile!.id)
+        .order("created_at", { ascending: false })
+        .limit(4);
+      if (error) throw error;
+      return data;
+    },
+  });
+  const { data: counts } = useQuery({
+    queryKey: ["profile-counts", profile?.id],
+    enabled: !!profile?.id,
+    queryFn: async () => {
+      const [p, r] = await Promise.all([
+        supabase.from("posts").select("id", { count: "exact", head: true }).eq("user_id", profile!.id),
+        supabase.from("ratings").select("id", { count: "exact", head: true }).eq("user_id", profile!.id),
+      ]);
+      return { posts: p.count ?? 0, ratings: r.count ?? 0 };
+    },
+  });
+
+  const stats = [
+    { label: "Na lista", value: watchlist?.length },
+    { label: "Pedidos", value: requests?.length },
+    { label: "Disponíveis", value: requests?.filter((r) => r.status === "done").length },
+    { label: "Avaliações", value: counts?.ratings },
+    { label: "Publicações", value: counts?.posts },
+  ];
+  const coverPosters = (watchlist ?? [])
+    .map((w) => w.poster_path)
+    .filter((p): p is string => !!p)
+    .slice(0, 10);
+  const memberSince = profile?.created_at
+    ? new Date(profile.created_at).toLocaleDateString("pt-BR", { month: "long", year: "numeric" })
+    : null;
+
   const avatarUrl = profile?.avatar_url ?? undefined;
   const initials = (profile?.display_name ?? "?")
     .split(" ")
@@ -90,6 +138,7 @@ export function ProfilePage() {
     } else {
       await fetchProfile(profile.id);
       setMessage("Nome atualizado!");
+      setEditOpen(false);
     }
     setSaving(false);
   };
@@ -154,61 +203,176 @@ export function ProfilePage() {
   };
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="Perfil" subtitle="Edite suas informações." />
-
-      <div className="max-w-sm space-y-6">
-        {/* Avatar */}
-        <div className="flex flex-col items-center gap-3">
-          <div
-            className="relative cursor-pointer"
-            onClick={() => fileRef.current?.click()}
-          >
-            <Avatar className="size-24 hover:opacity-80 transition-opacity">
-              <AvatarImage src={avatarUrl} />
-              <AvatarFallback className="text-2xl">{initials}</AvatarFallback>
-            </Avatar>
-            <div className="absolute bottom-0 right-0 flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow">
-              <Camera className="size-4" />
-            </div>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleFileSelect}
-            />
+    <div className="pb-16">
+      {/* Capa: mosaico desfocado da sua lista */}
+      <section className="relative left-1/2 -ml-[50vw] -mt-[5.5rem] h-64 w-screen overflow-hidden bg-neutral-900 md:h-80">
+        {coverPosters.length > 0 && (
+          <div aria-hidden className="absolute inset-0 grid grid-cols-6 gap-1 opacity-60 md:grid-cols-10">
+            {coverPosters.map((p, i) => (
+              <img key={i} src={posterUrl(p, "w342")} alt="" className="h-full w-full object-cover" />
+            ))}
           </div>
-          {uploading && (
-            <p className="text-xs text-muted-foreground">Enviando...</p>
-          )}
-        </div>
+        )}
+        <div className="absolute inset-0 backdrop-blur-md" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-background" />
+      </section>
 
-        {/* Name */}
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Nome</label>
-          <Input
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleSaveName()}
-          />
-        </div>
-
-        {/* Email (read-only) */}
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Email</label>
-          <Input value={user?.email ?? ""} disabled />
-        </div>
-
-        {message && <p className="text-sm text-green-500">{message}</p>}
-
-        <Button
-          onClick={handleSaveName}
-          disabled={saving || !displayName.trim()}
+      {/* Identidade */}
+      <div className="relative -mt-20 flex flex-col gap-5 sm:flex-row sm:items-end sm:gap-6 md:-mt-24">
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          className="group relative w-fit shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label="Trocar foto"
         >
-          {saving ? "Salvando..." : "Salvar"}
+          <Avatar className="size-32 ring-4 ring-background md:size-40">
+            <AvatarImage src={avatarUrl} />
+            <AvatarFallback className="text-4xl">{initials}</AvatarFallback>
+          </Avatar>
+          <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 text-white opacity-0 transition-opacity group-hover:opacity-100">
+            <Camera className="size-7" />
+          </span>
+          {uploading && (
+            <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/60 text-sm text-white">
+              Enviando…
+            </span>
+          )}
+        </button>
+        <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFileSelect} />
+
+        <div className="min-w-0 flex-1 pb-1">
+          <h1 className="truncate font-heading text-3xl font-bold tracking-tight md:text-4xl">
+            {profile?.display_name}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {[
+              memberSince && `Membro desde ${memberSince}`,
+              profile?.role === "admin" ? "Admin" : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        </div>
+
+        <Button variant="outline" className="w-fit" onClick={() => setEditOpen(true)}>
+          <Pencil className="size-4" />
+          Editar perfil
         </Button>
       </div>
+
+      {message && <p className="mt-4 text-sm text-emerald-400">{message}</p>}
+
+      {/* Números */}
+      <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4 border-y py-5">
+        {stats.map((st) => (
+          <div key={st.label}>
+            <dt className="text-sm text-muted-foreground">{st.label}</dt>
+            <dd className="text-2xl font-semibold tabular-nums">{st.value ?? "–"}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {/* Minha lista */}
+      <Section title="Minha lista" to="/watchlist" empty={!watchlist?.length} emptyText="Sua lista está vazia.">
+        <div className="scrollbar-none -mx-4 flex gap-3 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          {watchlist?.slice(0, 12).map((w) => (
+            <Link
+              key={w.id}
+              {...(w.media_type === "tv"
+                ? ({ to: "/tv/$tvId", params: { tvId: String(w.tmdb_id) } } as const)
+                : ({ to: "/movie/$movieId", params: { movieId: String(w.tmdb_id) } } as const))}
+              className="w-28 shrink-0 outline-none md:w-36"
+            >
+              <img
+                src={posterUrl(w.poster_path, "w342")}
+                alt={w.title}
+                loading="lazy"
+                className="aspect-[2/3] w-full rounded-md bg-muted object-cover transition-opacity hover:opacity-85"
+              />
+            </Link>
+          ))}
+        </div>
+      </Section>
+
+      <div className="grid gap-x-12 lg:grid-cols-2">
+        {/* Pedidos recentes */}
+        <Section title="Pedidos recentes" to="/requests" empty={!requests?.length} emptyText="Nenhum pedido ainda.">
+          <ul className="divide-y">
+            {requests?.slice(0, 4).map((r) => <RequestCard key={r.id} request={r} />)}
+          </ul>
+        </Section>
+
+        {/* Publicações */}
+        <Section title="Suas publicações" to="/feed" empty={!posts?.length} emptyText="Você ainda não publicou nada.">
+          <ul className="divide-y">
+            {posts?.map((p) => (
+              <li key={p.id} className="flex gap-4 py-3">
+                <img
+                  src={posterUrl(p.poster_path, "w185")}
+                  alt=""
+                  loading="lazy"
+                  className="aspect-[2/3] w-12 shrink-0 rounded bg-muted object-cover"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="truncate font-medium">{p.title}</p>
+                    {p.rating != null && p.rating > 0 && (
+                      <span className="inline-flex shrink-0 items-center gap-1 text-sm">
+                        <Star className="size-3.5 fill-yellow-400 text-yellow-400" />
+                        {p.rating.toFixed(1)}
+                      </span>
+                    )}
+                  </div>
+                  {p.body && <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{p.body}</p>}
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {new Date(p.created_at).toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" })}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      </div>
+
+      {/* Editar perfil */}
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Editar perfil</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-5">
+            <div className="flex items-center gap-4">
+              <Avatar className="size-16">
+                <AvatarImage src={avatarUrl} />
+                <AvatarFallback>{initials}</AvatarFallback>
+              </Avatar>
+              <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
+                <Camera className="size-4" />
+                Trocar foto
+              </Button>
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="profile-name" className="text-sm font-medium">Nome</label>
+              <Input
+                id="profile-name"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleSaveName()}
+              />
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="profile-email" className="text-sm font-medium">Email</label>
+              <Input id="profile-email" value={user?.email ?? ""} disabled />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditOpen(false)}>Cancelar</Button>
+            <Button onClick={handleSaveName} disabled={saving || !displayName.trim()}>
+              {saving ? "Salvando…" : "Salvar"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Crop Modal */}
       <Dialog
@@ -261,5 +425,32 @@ export function ProfilePage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function Section({
+  title,
+  to,
+  empty,
+  emptyText,
+  children,
+}: {
+  title: string;
+  to: "/watchlist" | "/requests" | "/feed";
+  empty: boolean;
+  emptyText: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="mt-10 min-w-0">
+      <div className="mb-3 flex items-baseline justify-between gap-4">
+        <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
+        <Link to={to} className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground">
+          Ver tudo
+          <ChevronRight className="size-4" />
+        </Link>
+      </div>
+      {empty ? <p className="py-6 text-sm text-muted-foreground">{emptyText}</p> : children}
+    </section>
   );
 }

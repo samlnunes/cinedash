@@ -4,13 +4,15 @@ import { Link } from "@tanstack/react-router";
 import {
   ChevronLeft,
   ChevronRight,
-  Info,
   Play,
+  Sparkles,
   Star,
   Volume2,
   VolumeX,
 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
+import { AgeRatingBadge } from "@/shared/ui/age-rating";
+import { canPlayWithSound, readSoundPref, writeSoundPref } from "@/shared/lib/sound-pref";
 import type { RecentJellyfinMovie } from "@/features/jellyfin";
 import { selectTrailer, VIDEO_LANGUAGE_PARAMS } from "@/entities/movie";
 
@@ -21,37 +23,12 @@ const IMAGE_BASE = import.meta.env.VITE_TMDB_IMAGE_BASE;
 const AUTOPLAY_MS = 9000;
 /** Espera antes de começar o trailer (como na Netflix: primeiro a arte, depois o vídeo). */
 const TRAILER_DELAY_MS = 2500;
-/** Sem mexer o mouse por esse tempo (com trailer tocando), esconde as infos. */
-const IDLE_HIDE_MS = 3500;
+/** Sem mexer o mouse por esse tempo (com trailer tocando), recolhe a sinopse. */
+const OVERVIEW_IDLE_MS = 5000;
 
-const SOUND_PREF_KEY = "cinedash:trailer-sound";
 
-/** Preferência de som dos trailers; padrão = com som. */
-function readSoundPref(): boolean {
-  try {
-    return localStorage.getItem(SOUND_PREF_KEY) !== "off";
-  } catch {
-    return true;
-  }
-}
 
-function writeSoundPref(on: boolean) {
-  try {
-    localStorage.setItem(SOUND_PREF_KEY, on ? "on" : "off");
-  } catch {
-    /* modo privado etc. */
-  }
-}
 
-/**
- * O navegador só deixa tocar com som depois de alguma interação do usuário
- * com a página; antes disso, desmutar faria o YouTube pausar o vídeo.
- */
-function canPlayWithSound(): boolean {
-  const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } })
-    .userActivation;
-  return ua ? ua.hasBeenActive : true;
-}
 
 interface TmdbLogo {
   file_path: string;
@@ -69,12 +46,13 @@ interface BillboardData {
   genres: Array<{ id: number; name: string }>;
   logo: TmdbLogo | null;
   trailerKey: string | null;
+  certification: string | null;
 }
 
 async function fetchBillboard(tmdbId: string): Promise<BillboardData> {
   const params = new URLSearchParams({
     language: "pt-BR",
-    append_to_response: "images,videos",
+    append_to_response: "images,videos,release_dates",
     include_image_language: "pt,en,null",
     include_video_language: VIDEO_LANGUAGE_PARAMS.include_video_language,
   });
@@ -100,6 +78,11 @@ async function fetchBillboard(tmdbId: string): Promise<BillboardData> {
     genres: d.genres ?? [],
     logo,
     trailerKey: selectTrailer(d.videos?.results ?? [])?.key ?? null,
+    certification:
+      (d.release_dates?.results ?? [])
+        .find((r: { iso_3166_1: string }) => r.iso_3166_1 === "BR")
+        ?.release_dates?.map((x: { certification: string }) => x.certification)
+        .find(Boolean) ?? null,
   };
 }
 
@@ -228,10 +211,13 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
           : msg?.event === "infoDelivery"
             ? msg.info?.playerState
             : undefined;
+      // Estado real do som, informado pelo próprio player (o navegador pode
+      // manter mudo mesmo depois do unMute).
+      if (typeof msg?.info?.muted === "boolean") setMuted(msg.info.muted);
       if (state === 1) {
         setTrailerPlaying(true);
-        // começou a tocar com o topo fora da tela: pausa até voltar
-        if (!inViewRef.current) ytCommand("pauseVideo");
+        // começou a tocar com o topo fora da tela ou a aba escondida: pausa até voltar
+        if (!inViewRef.current || document.hidden) ytCommand("pauseVideo");
         // Aplica a preferência de som uma vez por trailer, quando ele começa.
         if (!soundAppliedRef.current) {
           soundAppliedRef.current = true;
@@ -243,14 +229,14 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
               unmuteProbeUntilRef.current = Date.now() + 2000;
             }
             ytCommand("unMute");
-            setMuted(false);
           }
         }
       }
       if (
         state === 2 &&
         Date.now() < unmuteProbeUntilRef.current &&
-        inViewRef.current
+        inViewRef.current &&
+        !document.hidden
       ) {
         unmuteProbeUntilRef.current = 0;
         ytCommand("mute");
@@ -295,40 +281,46 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
     writeSoundPref(!nextMuted);
   };
 
+  // Trocou de aba/minimizou: pausa; voltou: retoma.
+  const [pageVisible, setPageVisible] = useState(true);
+  useEffect(() => {
+    const update = () => setPageVisible(!document.hidden);
+    update();
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, []);
+
   useEffect(() => {
     if (!trailerArmed) return;
-    ytCommand(inView ? "playVideo" : "pauseVideo");
-  }, [inView, trailerArmed, ytCommand]);
+    ytCommand(inView && pageVisible ? "playVideo" : "pauseVideo");
+  }, [inView, pageVisible, trailerArmed, ytCommand]);
 
-  // Estilo Netflix: com o trailer tocando e sem mexer o mouse/teclado por
-  // alguns segundos, as infos somem e fica só o vídeo.
-  const [idle, setIdle] = useState(false);
+  // Como na Netflix: com o trailer rodando, a sinopse some depois de um
+  // tempo sem mexer o mouse e volta quando ele se mexe.
+  const [overviewIdle, setOverviewIdle] = useState(false);
   useEffect(() => {
-    if (!trailerPlaying) {
-      setIdle(false);
-      return;
-    }
-    let t = setTimeout(() => setIdle(true), IDLE_HIDE_MS);
-    const wake = () => {
-      setIdle(false);
+    setOverviewIdle(false);
+    if (!trailerPlaying) return;
+    let t = setTimeout(() => setOverviewIdle(true), OVERVIEW_IDLE_MS);
+    const onMove = () => {
+      setOverviewIdle(false);
       clearTimeout(t);
-      t = setTimeout(() => setIdle(true), IDLE_HIDE_MS);
+      t = setTimeout(() => setOverviewIdle(true), OVERVIEW_IDLE_MS);
     };
-    const events = ["mousemove", "keydown", "touchstart", "wheel"] as const;
-    events.forEach((ev) => window.addEventListener(ev, wake, { passive: true }));
+    window.addEventListener("pointermove", onMove, { passive: true });
     return () => {
       clearTimeout(t);
-      events.forEach((ev) => window.removeEventListener(ev, wake));
+      window.removeEventListener("pointermove", onMove);
     };
   }, [trailerPlaying]);
-  const fadeWhenIdle = `transition-opacity duration-700 ${idle ? "opacity-0" : "opacity-100"}`;
+
 
   // Rotação automática: para enquanto o trailer toca ou com mouse/foco em cima
   useEffect(() => {
-    if (count <= 1 || paused || trailerArmed || !inView) return;
+    if (count <= 1 || paused || trailerArmed || !inView || !pageVisible) return;
     const t = setTimeout(() => goTo("next"), AUTOPLAY_MS);
     return () => clearTimeout(t);
-  }, [count, paused, trailerArmed, inView, current, goTo]);
+  }, [count, paused, trailerArmed, inView, pageVisible, current, goTo]);
 
   // Pré-carrega arte e logo do próximo slide (evita "piscar" na troca)
   const nextMovie = movies[nextIndex];
@@ -370,7 +362,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
       aria-roledescription="carrossel"
       aria-label="Adicionados recentemente ao servidor"
       tabIndex={0}
-      className={`group/hero relative left-1/2 -ml-[50vw] w-screen -mt-[5.5rem] mb-4 overflow-hidden outline-none [container-type:size] h-[75svh] min-h-[440px] md:h-[100svh] md:min-h-[520px] ${idle ? "cursor-none" : ""}`}
+      className={`group/hero relative left-1/2 -ml-[50vw] w-screen -mt-[5.5rem] mb-4 overflow-hidden outline-none [container-type:size] h-[75svh] min-h-[440px] md:h-[100svh] md:min-h-[520px]`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -434,12 +426,12 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
       </div>
 
       {/* Vinhetas (legibilidade do texto) */}
-      <div className={`pointer-events-none absolute inset-0 bg-gradient-to-r from-black/85 via-black/35 to-transparent ${fadeWhenIdle}`} />
+      <div className={`pointer-events-none absolute inset-0 bg-gradient-to-r from-black/85 via-black/35 to-transparent`} />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-background via-background/60 to-transparent" />
 
       {/* Conteúdo */}
       <div
-        className={`absolute inset-x-0 bottom-[12%] md:bottom-[18%] z-10 ${fadeWhenIdle} ${idle ? "pointer-events-none" : ""}`}
+        className={`absolute inset-x-0 bottom-[12%] md:bottom-[18%] z-10`}
       >
         <div className="px-4 sm:px-[4%]">
           <div className="max-w-[min(calc(100vw-5rem),40rem)]">
@@ -451,39 +443,51 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
             />
 
             <div
-              className={`mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/85 transition-opacity duration-500 ${
-                trailerPlaying ? "md:opacity-70" : ""
+              className={`mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-base font-semibold text-white drop-shadow transition-opacity duration-500 md:text-lg ${
+                trailerPlaying ? "md:opacity-80" : ""
               }`}
             >
+              <AgeRatingBadge rating={data?.certification} />
+              {[
+                "Filme",
+                data?.genres?.[0]?.name,
+                year ? String(year) : null,
+                runtime,
+              ]
+                .filter(Boolean)
+                .map((part, i) => (
+                  <span key={i} className="inline-flex items-center gap-2.5">
+                    {i > 0 && <span aria-hidden className="text-white/50">•</span>}
+                    {part}
+                  </span>
+                ))}
               {rating != null && rating > 0 && (
-                <span className="inline-flex items-center gap-1 font-medium text-white">
+                <span className="inline-flex items-center gap-1 rounded bg-white/15 px-1.5 py-0.5 text-sm backdrop-blur-sm">
                   <Star className="size-3.5 fill-yellow-400 text-yellow-400" />
                   {rating.toFixed(1)}
                 </span>
               )}
-              {year && <span>{year}</span>}
-              {runtime && <span>{runtime}</span>}
-              {data?.genres?.slice(0, 3).map((g) => (
-                <span key={g.id} className="hidden sm:inline text-white/70">
-                  {g.name}
-                </span>
-              ))}
             </div>
 
             {data?.overview && (
-              <p
-                className={`hidden md:block mt-3 text-base leading-relaxed text-white/85 drop-shadow transition-all duration-700 ${
-                  trailerPlaying ? "line-clamp-1 opacity-0" : "line-clamp-3"
+              // Recolhe a altura (grid 1fr → 0fr) para o título descer suave.
+              <div
+                className={`hidden md:grid transition-[grid-template-rows,opacity] duration-700 ease-in-out ${
+                  overviewIdle ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100"
                 }`}
               >
-                {data.overview}
-              </p>
+                <div className="min-h-0 overflow-hidden">
+                  <p className="line-clamp-3 pt-3 text-base leading-relaxed text-white/85 drop-shadow">
+                    {data.overview}
+                  </p>
+                </div>
+              </div>
             )}
 
             <div className="mt-5 flex items-center gap-3">
               <Button
                 size="lg"
-                className="h-11 bg-white px-6 text-base font-semibold text-black hover:bg-white/85"
+                className="h-12 rounded-full bg-white px-7 text-lg font-semibold text-black hover:bg-white/85 md:h-14 md:px-8"
                 asChild
               >
                 <a
@@ -491,18 +495,17 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <Play className="size-5 fill-current" />
+                  <Play className="size-6 fill-current" />
                   Assistir
                 </a>
               </Button>
               <Button
                 size="lg"
                 variant="secondary"
-                className="h-11 bg-white/20 px-6 text-base font-semibold text-white backdrop-blur-sm hover:bg-white/30"
+                className="h-12 rounded-full bg-white/25 px-7 text-lg font-semibold text-white backdrop-blur-md hover:bg-white/35 md:h-14 md:px-8"
                 asChild
               >
                 <Link to="/movie/$movieId" params={{ movieId: movie.tmdb_id }}>
-                  <Info className="size-5" />
                   Mais informações
                 </Link>
               </Button>
@@ -511,8 +514,20 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
         </div>
       </div>
 
-      {/* Controles (som e setas) também somem com o mouse parado */}
-      <div className={`${fadeWhenIdle} ${idle ? "pointer-events-none [&_button]:!pointer-events-none" : ""}`}>
+      {/* Etiqueta de contexto, como a Netflix faz no canto do destaque */}
+      {addedLabel(movie.added_at) && (
+        <div
+          className={`absolute right-4 bottom-[12%] sm:right-[4%] md:bottom-[18%] z-10 hidden md:flex`}
+        >
+          <span className="inline-flex items-center gap-2 rounded-xl bg-black/45 px-4 py-2.5 text-base font-semibold text-white backdrop-blur-md">
+            <Sparkles className="size-4 text-yellow-300" />
+            {addedLabel(movie.added_at)}
+          </span>
+        </div>
+      )}
+
+      {/* Controles (som e setas) */}
+      <div>
         {/* Som do trailer */}
         {trailerPlaying && (
           <button
@@ -520,7 +535,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
             ref={muteButtonRef}
             onClick={toggleMute}
             aria-label={muted ? "Ativar som do trailer" : "Desativar som do trailer"}
-            className="absolute right-4 bottom-[12%] sm:right-[4%] md:bottom-[18%] z-20 flex size-10 md:size-11 items-center justify-center rounded-full border border-white/60 bg-black/30 text-white backdrop-blur-sm transition hover:bg-white/20"
+            className="absolute right-4 top-24 sm:right-[4%] md:top-28 z-20 flex size-10 md:size-11 items-center justify-center rounded-full bg-black/30 text-white backdrop-blur-sm transition hover:bg-white/20"
           >
             {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
           </button>
@@ -551,7 +566,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
 
       {/* Indicadores */}
       {count > 1 && (
-        <div className={`absolute inset-x-0 bottom-4 z-20 flex justify-center ${fadeWhenIdle}`}>
+        <div className={`absolute inset-x-0 bottom-4 z-20 flex justify-center`}>
           {movies.map((m, i) => (
             <button
               key={m.tmdb_id}
@@ -624,4 +639,14 @@ function HeroLogo({
       {title}
     </h2>
   );
+}
+
+/** "Chegou hoje", "Chegou ontem", "Chegou há 3 dias" — só para novidades da semana. */
+function addedLabel(iso?: string | null) {
+  if (!iso) return null
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000)
+  if (Number.isNaN(days) || days < 0 || days > 7) return null
+  if (days === 0) return "Chegou hoje no servidor"
+  if (days === 1) return "Chegou ontem no servidor"
+  return `Chegou há ${days} dias no servidor`
 }

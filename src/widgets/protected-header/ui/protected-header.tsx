@@ -154,14 +154,16 @@ export function ProtectedHeader() {
           </Link>
 
           {/* Desktop largo: links em texto, como na Netflix */}
-          <nav className="hidden lg:flex items-center gap-5 text-sm">
+          <nav className="hidden lg:flex items-center gap-1 text-sm">
             {navItems.map((item) => (
               <Link
                 key={item.to}
                 to={item.to}
-                className={`transition-colors ${
+                className={`rounded-full px-3.5 py-1.5 transition-colors ${
                   current?.to === item.to
-                    ? "font-semibold"
+                    ? overlay
+                      ? "bg-white/20 font-semibold text-white backdrop-blur-sm"
+                      : "bg-foreground/10 font-semibold"
                     : overlay
                       ? "text-white/75 hover:text-white/95"
                       : "text-muted-foreground hover:text-foreground"

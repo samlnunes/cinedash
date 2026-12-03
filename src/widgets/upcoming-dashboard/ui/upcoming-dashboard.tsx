@@ -87,7 +87,7 @@ function releaseLabel(date: string | undefined) {
 function UpcomingCard({ movie }: { movie: Movie }) {
   const release = releaseLabel(movie.release_date)
   return (
-    <article className="group flex flex-col">
+    <article className="group flex h-full flex-col">
       <Link
         to="/movie/$movieId"
         params={{ movieId: String(movie.id) }}
@@ -119,7 +119,7 @@ function UpcomingCard({ movie }: { movie: Movie }) {
         )}
       </Link>
       <h3 className="mt-3 line-clamp-2 text-[15px] font-semibold leading-snug">{movie.title}</h3>
-      <div className="mt-2">
+      <div className="mt-auto pt-2">
         <RequestButton movie={movie} />
       </div>
     </article>

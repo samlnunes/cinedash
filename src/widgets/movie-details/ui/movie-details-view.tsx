@@ -8,6 +8,7 @@ import {
   Plus,
   Star,
 } from "lucide-react";
+import { AgeRating } from "@/shared/ui/age-rating";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import type { Movie, WatchProviderCountry } from "@/entities/movie";
@@ -163,6 +164,7 @@ function HeroSection({
         )}
 
         <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-base text-white/85 md:text-lg">
+          <AgeRating mediaType="movie" id={movie.id} />
           {rating > 0 && (
             <>
               <span className="inline-flex items-center gap-1.5 font-semibold text-white">

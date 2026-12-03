@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
+import { canPlayWithSound, readSoundPref, writeSoundPref } from '@/shared/lib/sound-pref'
 
 const START_DELAY_MS = 2500
 
@@ -63,6 +64,10 @@ export function HeroTrailer({ trailerKey }: { trailerKey: string }) {
     [],
   )
   const modalOpenRef = useRef(false)
+  const soundAppliedRef = useRef(false)
+  const probeUntilRef = useRef(0)
+  const muteButtonRef = useRef<HTMLButtonElement>(null)
+  const inViewRef = useRef(true)
 
   // Vídeo 16:9 cobrindo o hero inteiro (corta as bordas, nunca deixa faixa).
   useEffect(() => {
@@ -81,6 +86,7 @@ export function HeroTrailer({ trailerKey }: { trailerKey: string }) {
     setPlaying(false)
     setEnded(false)
     setMuted(true)
+    soundAppliedRef.current = false
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
     const t = setTimeout(() => setArmed(true), START_DELAY_MS)
     return () => clearTimeout(t)
@@ -92,13 +98,39 @@ export function HeroTrailer({ trailerKey }: { trailerKey: string }) {
       const msg = readPlayer(e, iframeRef.current)
       if (!msg) return
       if (typeof msg.info?.currentTime === 'number') heroTime = msg.info.currentTime
+      // Estado real do som, vindo do player (o navegador pode manter mudo).
+      if (typeof msg.info?.muted === 'boolean') setMuted(msg.info.muted)
       const state =
         msg.event === 'onStateChange'
           ? (msg.info as number)
           : msg.event === 'infoDelivery'
             ? msg.info?.playerState
             : undefined
-      if (state === 1) setPlaying(true)
+      if (state === 1) {
+        setPlaying(true)
+        // Começa mudo (exigência do autoplay) e liga o som assim que pode.
+        if (!soundAppliedRef.current && readSoundPref()) {
+          soundAppliedRef.current = true
+          if (canPlayWithSound()) {
+            probeUntilRef.current = Date.now() + 2000
+            command('unMute')
+          }
+        }
+        if (document.hidden || !inViewRef.current) command('pauseVideo')
+      }
+      // O navegador barrou o som e pausou: volta mudo e segue tocando.
+      if (
+        state === 2 &&
+        Date.now() < probeUntilRef.current &&
+        !modalOpenRef.current &&
+        !document.hidden &&
+        inViewRef.current
+      ) {
+        probeUntilRef.current = 0
+        command('mute')
+        command('playVideo')
+        setMuted(true)
+      }
       if (state === 0) {
         setPlaying(false)
         setArmed(false)
@@ -118,7 +150,7 @@ export function HeroTrailer({ trailerKey }: { trailerKey: string }) {
         command('pauseVideo')
       } else if (iframeRef.current) {
         command('seekTo', [time, true])
-        command('playVideo')
+        if (!document.hidden && inViewRef.current) command('playVideo')
       }
     }
     window.addEventListener(MODAL_EVENT, onModal)
@@ -130,7 +162,8 @@ export function HeroTrailer({ trailerKey }: { trailerKey: string }) {
     const el = boxRef.current
     if (!el || !armed) return
     const io = new IntersectionObserver(([e]) => {
-      if (modalOpenRef.current) return
+      inViewRef.current = e.isIntersecting
+      if (modalOpenRef.current || document.hidden) return
       command(e.isIntersecting ? 'playVideo' : 'pauseVideo')
     }, {
       threshold: 0.25,
@@ -139,9 +172,39 @@ export function HeroTrailer({ trailerKey }: { trailerKey: string }) {
     return () => io.disconnect()
   }, [armed, command])
 
+  // Trocou de aba/minimizou: pausa; voltou: retoma (se o hero estiver na tela).
+  useEffect(() => {
+    if (!armed) return
+    const onVisibility = () => {
+      if (document.hidden) command('pauseVideo')
+      else if (inViewRef.current && !modalOpenRef.current) command('playVideo')
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => document.removeEventListener('visibilitychange', onVisibility)
+  }, [armed, command])
+
+  // Mudo só porque ainda não houve interação: liga no primeiro clique/tecla.
+  useEffect(() => {
+    if (!playing || !muted || !readSoundPref()) return
+    const onInteract = (e: Event) => {
+      if (muteButtonRef.current?.contains(e.target as Node)) return
+      probeUntilRef.current = 0
+      command('unMute')
+      setMuted(false)
+    }
+    const opts = { capture: true, once: true } as const
+    window.addEventListener('pointerdown', onInteract, opts)
+    window.addEventListener('keydown', onInteract, opts)
+    return () => {
+      window.removeEventListener('pointerdown', onInteract, opts)
+      window.removeEventListener('keydown', onInteract, opts)
+    }
+  }, [playing, muted, command])
+
   const toggleMute = () => {
     command(muted ? 'unMute' : 'mute')
     setMuted(!muted)
+    writeSoundPref(muted)
   }
 
   return (
@@ -167,6 +230,7 @@ export function HeroTrailer({ trailerKey }: { trailerKey: string }) {
       {(playing || ended) && (
         <button
           type="button"
+          ref={muteButtonRef}
           onClick={ended ? () => { heroTime = 0; setEnded(false); setArmed(true) } : toggleMute}
           aria-label={ended ? 'Rever trailer' : muted ? 'Ativar som do trailer' : 'Desativar som do trailer'}
           className="absolute bottom-24 right-4 z-20 flex size-11 items-center justify-center rounded-full border border-white/60 bg-black/30 text-white backdrop-blur-sm transition hover:bg-white/20 sm:right-[4%] md:bottom-32"
