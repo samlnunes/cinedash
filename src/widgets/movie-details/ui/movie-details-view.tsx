@@ -5,7 +5,6 @@ import {
   Clapperboard,
   MessageSquare,
   Play,
-  Plus,
   Star,
 } from "lucide-react";
 import { AgeRating } from "@/shared/ui/age-rating";
@@ -26,9 +25,7 @@ import {
 } from "@/features/movie-details";
 import { useIsInWatchlist, useToggleWatchlist } from "@/features/watchlist";
 import {
-  useHasRequested,
-  RequestModal,
-  REQUEST_STATUS_LABELS,
+  RequestAction,
 } from "@/features/requests";
 import { JellyfinBadge, useJellyfinAvailability } from "@/features/jellyfin";
 import { StarRating } from "@/features/ratings";
@@ -146,9 +143,7 @@ function HeroSection({
 }) {
   const { toggle, isPending: watchlistPending } = useToggleWatchlist();
   const inList = useIsInWatchlist(movie.id);
-  const { data: existing } = useHasRequested(movie.id);
   const { data: jellyfin } = useJellyfinAvailability(movie.id);
-  const [requestModalOpen, setRequestModalOpen] = useState(false);
   const [postModalOpen, setPostModalOpen] = useState(false);
   const [trailerOpen, setTrailerOpen] = useState(false);
 
@@ -207,26 +202,13 @@ function HeroSection({
                 Assistir
               </a>
             </Button>
-          ) : existing ? (
-            <Button
-              variant="ghost"
-              className={heroSecondaryButtonClass}
-              disabled
-            >
-              {
-                REQUEST_STATUS_LABELS[
-                  existing.status as keyof typeof REQUEST_STATUS_LABELS
-                ]
-              }
-            </Button>
           ) : (
-            <Button
-              className={heroPrimaryButtonClass}
-              onClick={() => setRequestModalOpen(true)}
-            >
-              <Plus className="size-5" />
-              Solicitar filme
-            </Button>
+            <RequestAction
+              media={movie}
+              mediaType="movie"
+              primaryClassName={heroPrimaryButtonClass}
+              secondaryClassName={heroSecondaryButtonClass}
+            />
           )}
           <Button
             variant="ghost"
@@ -264,11 +246,6 @@ function HeroSection({
             <MessageSquare className="size-5" />
             Compartilhar
           </Button>
-          <RequestModal
-            movie={movie}
-            open={requestModalOpen}
-            onOpenChange={setRequestModalOpen}
-          />
           <CreatePostModal
             movie={movie}
             open={postModalOpen}

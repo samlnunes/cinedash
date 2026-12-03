@@ -9,7 +9,6 @@ import {
   Star,
   Tv,
   Play,
-  Plus,
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
@@ -32,9 +31,7 @@ import {
 } from "@/features/movie-details";
 import { useIsInWatchlist, useToggleWatchlist } from "@/features/watchlist";
 import {
-  useHasRequested,
-  RequestModal,
-  REQUEST_STATUS_LABELS,
+  RequestAction,
 } from "@/features/requests";
 import { JellyfinBadge, useJellyfinAvailability } from "@/features/jellyfin";
 import { StarRating } from "@/features/ratings";
@@ -76,9 +73,7 @@ export function TvDetailsView({ tvId }: TvDetailsViewProps) {
   const watchProviders = watchProvidersData?.results?.BR ?? null;
   const { toggle, isPending: watchlistPending } = useToggleWatchlist();
   const inList = useIsInWatchlist(tvId);
-  const { data: existing } = useHasRequested(tvId, "tv");
   const { data: jellyfin } = useJellyfinAvailability(tvId);
-  const [requestModalOpen, setRequestModalOpen] = useState(false);
   const [postModalOpen, setPostModalOpen] = useState(false);
   const [trailerOpen, setTrailerOpen] = useState(false);
 
@@ -184,26 +179,13 @@ export function TvDetailsView({ tvId }: TvDetailsViewProps) {
                   Assistir
                 </a>
               </Button>
-            ) : existing ? (
-              <Button
-                variant="ghost"
-                className={heroSecondaryButtonClass}
-                disabled
-              >
-                {
-                  REQUEST_STATUS_LABELS[
-                    existing.status as keyof typeof REQUEST_STATUS_LABELS
-                  ]
-                }
-              </Button>
             ) : (
-              <Button
-                className={heroPrimaryButtonClass}
-                onClick={() => setRequestModalOpen(true)}
-              >
-                <Plus className="size-5" />
-                Solicitar série
-              </Button>
+              <RequestAction
+                media={movieForRequest}
+                mediaType="tv"
+                primaryClassName={heroPrimaryButtonClass}
+                secondaryClassName={heroSecondaryButtonClass}
+              />
             )}
             <Button
               variant="ghost"
@@ -241,12 +223,6 @@ export function TvDetailsView({ tvId }: TvDetailsViewProps) {
               <MessageSquare className="size-5" />
               Compartilhar
             </Button>
-            <RequestModal
-              movie={movieForRequest}
-              mediaType="tv"
-              open={requestModalOpen}
-              onOpenChange={setRequestModalOpen}
-            />
             <CreatePostModal
               movie={{
                 ...movieForRequest,
