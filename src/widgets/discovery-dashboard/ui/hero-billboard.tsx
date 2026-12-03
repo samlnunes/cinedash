@@ -3,6 +3,7 @@ import { useQueries } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
   ChevronLeft,
+  Clapperboard,
   ChevronRight,
   Play,
   Sparkles,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { AgeRatingBadge } from "@/shared/ui/age-rating";
+import { computeRelease, releaseLabel, type ReleaseInfo } from "@/features/release-window";
 import { PREVIEW_EVENT } from "./title-preview";
 import { canPlayWithSound, readSoundPref, writeSoundPref } from "@/shared/lib/sound-pref";
 import { tmdbLanguageParams, youtubeLanguageParams } from "@/shared/lib/content-language";
@@ -51,6 +53,7 @@ interface BillboardData {
   /** Trailers em ordem de preferência (se um não tocar, tenta o próximo). */
   trailerKeys: string[];
   certification: string | null;
+  release: ReleaseInfo;
 }
 
 async function fetchBillboard(tmdbId: string): Promise<BillboardData> {
@@ -85,6 +88,7 @@ async function fetchBillboard(tmdbId: string): Promise<BillboardData> {
         .find((r: { iso_3166_1: string }) => r.iso_3166_1 === "BR")
         ?.release_dates?.map((x: { certification: string }) => x.certification)
         .find(Boolean) ?? null,
+    release: computeRelease({ results: d.release_dates?.results ?? [] }),
   };
 }
 
@@ -493,6 +497,12 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
               }`}
             >
               <AgeRatingBadge rating={data?.certification} />
+              {releaseLabel(data?.release) && (
+                <span className="inline-flex items-center gap-1.5 rounded bg-sky-400/20 px-2 py-0.5 text-sm text-sky-100 ring-1 ring-sky-300/40 backdrop-blur-sm">
+                  <Clapperboard className="size-3.5" />
+                  {releaseLabel(data?.release)}
+                </span>
+              )}
               {[
                 t("Filme"),
                 data?.genres?.[0]?.name,

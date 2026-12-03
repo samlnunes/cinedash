@@ -8,6 +8,7 @@ import {
   Star,
 } from "lucide-react";
 import { AgeRating } from "@/shared/ui/age-rating";
+import { ReleaseNotice } from "@/features/release-window";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { t } from "@/shared/i18n";
@@ -190,6 +191,8 @@ function HeroSection({
         </div>
 
         <ExpandableOverview text={overview} className="mt-5 max-w-2xl" />
+
+        {!jellyfin?.available && <ReleaseNotice movieId={movie.id} className="mt-5 max-w-2xl" />}
 
         <div className="mt-7 flex flex-wrap items-center gap-3">
           {jellyfin?.available && jellyfin.jellyfin_id ? (

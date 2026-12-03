@@ -4,6 +4,7 @@ export const browse: Record<string, string> = {
   Início: 'Home',
   Explorar: 'Explore',
   'Em breve': 'Coming Soon',
+  'O que assistir nos cinemas': 'What to watch in theaters',
   'Minha lista': 'My List',
   Pedidos: 'Requests',
   Feed: 'Feed',

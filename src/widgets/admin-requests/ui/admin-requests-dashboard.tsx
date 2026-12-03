@@ -2,6 +2,7 @@ import { t } from "@/shared/i18n";
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { PageHeader } from "@/shared/ui/page-header";
+import { AdminTabs } from "./admin-tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
 import {
   useAdminRequests,
@@ -13,6 +14,7 @@ import {
   type Request,
   type Requester,
 } from "@/features/requests";
+import { useMovieReleases } from "@/features/release-window";
 
 type AdminRequest = Request & { profiles?: Requester | null };
 
@@ -35,7 +37,15 @@ export function AdminRequestsDashboard() {
     );
   }, [all, userId, query]);
 
-  const stuck = filtered.filter((r) => isRequestStuck(r));
+  // Filme que ainda só está nos cinemas não está travado: só não saiu em digital.
+  const releases = useMovieReleases(
+    filtered.filter((r) => r.media_type === "movie" && r.status === "approved").map((r) => r.tmdb_id),
+  );
+  const stuck = filtered.filter(
+    (r) =>
+      isRequestStuck(r) &&
+      !(r.media_type === "movie" && releases.get(r.tmdb_id) && releases.get(r.tmdb_id)!.phase !== "released"),
+  );
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   const count = (s: Request["status"][]) => filtered.filter((r) => s.includes(r.status)).length;
   const summary = [
@@ -53,8 +63,9 @@ export function AdminRequestsDashboard() {
 
   return (
     <div className="space-y-8">
+      <AdminTabs />
       <PageHeader
-        title="Admin"
+        title={t("Pedidos")}
         subtitle={t("Todos os pedidos do servidor.")}
         actions={
           <label className="relative block w-full sm:w-72">

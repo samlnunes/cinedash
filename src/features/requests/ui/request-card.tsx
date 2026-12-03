@@ -8,6 +8,7 @@ import type { Request } from '../types/request.types'
 import { useCancelRequest } from '../hooks/use-requests'
 import { isRequestStuck } from '../lib/request-health'
 import { DownloadProgress } from './download-progress'
+import { releaseLabel, releaseSentence, useMovieRelease } from '@/features/release-window'
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/ui/avatar'
 
 export interface Requester {
@@ -66,8 +67,13 @@ function useBackdrop(kind: 'movie' | 'tv', id: number) {
 export function RequestCard({ request, requester, cancelMode = 'own' }: RequestCardProps) {
   const cancel = useCancelRequest()
   const isTv = request.media_type === 'tv'
-  const stuck = isRequestStuck(request)
-  const status = statusText(request, stuck)
+  // Filme ainda sem versão digital: não há o que baixar, então não é "travado".
+  const waiting = !isTv && (request.status === 'approved' || request.status === 'pending')
+  const { data: release } = useMovieRelease(waiting ? request.tmdb_id : null)
+  const notOut = waiting && release != null && release.phase !== 'released'
+  const stuck = !notOut && isRequestStuck(request)
+  const label = request.status === 'approved' && notOut ? releaseLabel(release) : null
+  const status = label ? { text: label, tone: 'text-sky-300' } : statusText(request, stuck)
   const kind = isTv ? 'tv' : 'movie'
   const { data: backdrop } = useBackdrop(kind, request.tmdb_id)
   const { data: logo } = useTitleLogo(kind, request.tmdb_id)
@@ -139,6 +145,10 @@ export function RequestCard({ request, requester, cancelMode = 'own' }: RequestC
           <DownloadProgress request={request} className="mt-1.5" />
         )}
 
+        {notOut && (
+          <p className="text-sm text-muted-foreground">{releaseSentence(release)}</p>
+        )}
+
         {stuck && (
           <p className="text-sm text-amber-400/90">
             {t('Sem versão para baixar ainda. O admin foi avisado.')}
@@ -150,7 +160,8 @@ export function RequestCard({ request, requester, cancelMode = 'own' }: RequestC
           </p>
         )}
 
-        {(cancelMode === 'admin' || (request.status !== 'done' && request.status !== 'rejected')) && (
+        {/* Já no servidor não tem o que cancelar. */}
+        {request.status !== 'done' && (cancelMode === 'admin' || request.status !== 'rejected') && (
           <CancelLink
             onConfirm={() => cancel.mutate(request.id)}
             pending={cancel.isPending}

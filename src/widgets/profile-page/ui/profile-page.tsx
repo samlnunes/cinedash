@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from "react";
+import { ServerAccountSection } from "@/features/server-account";
 import { Link } from "@tanstack/react-router";
 import { useContentLanguage } from "@/features/content-language";
 import { CONTENT_LANGUAGES } from "@/shared/lib/content-language";
@@ -277,6 +278,8 @@ export function ProfilePage() {
           </div>
         ))}
       </dl>
+
+      <ServerAccountSection />
 
       {/* Minha lista */}
       <Section title={t("Minha lista")} to="/watchlist" empty={!watchlist?.length} emptyText={t("Sua lista está vazia.")}>

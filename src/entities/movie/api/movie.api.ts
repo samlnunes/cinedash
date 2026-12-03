@@ -71,6 +71,28 @@ function isoDate(d: Date) {
 }
 
 /**
+ * Em cartaz no Brasil: estreou (ou reestreou) nos cinemas daqui nas últimas
+ * ~6 semanas. Relançamentos entram de propósito.
+ */
+export function getNowPlayingMovies(page = 1) {
+  const today = new Date()
+  const addDays = (n: number) => {
+    const d = new Date(today)
+    d.setDate(d.getDate() + n)
+    return d
+  }
+  return tmdbFetch<PaginatedResponse<Movie>>('/discover/movie', {
+    page,
+    language: 'pt-BR',
+    region: 'BR',
+    with_release_type: '2|3',
+    'release_date.gte': isoDate(addDays(-42)), // = IN_THEATERS_DAYS do release-window
+    'release_date.lte': isoDate(today),
+    sort_by: 'popularity.desc',
+  })
+}
+
+/**
  * Estreias nos cinemas do Brasil nos próximos 6 meses.
  * Não usa /movie/upcoming porque ele inclui relançamentos (ex.: um filme de
  * 2001 remasterizado voltando aos cinemas): aqui o primeiro lançamento

@@ -9,6 +9,7 @@ export {
   getPopularTv,
   getTopRatedMovies,
   getUpcomingMovies,
+  getNowPlayingMovies,
   getPopularMovies,
   discoverMovies,
   searchMovies,

@@ -12,5 +12,7 @@ dist-ssr
 __unconfig*
 todos.json
 
-#deploys são via MCP, não CLI
-supabase/
+#deploys são via MCP, não CLI — mas o código das edge functions fica versionado
+supabase/*
+!supabase/functions/
+public/_edge/

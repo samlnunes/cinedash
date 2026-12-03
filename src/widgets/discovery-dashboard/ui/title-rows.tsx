@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Movie, PaginatedResponse, TvShow } from "@/entities/movie";
 import { posterUrl } from "@/shared/api/tmdb/client";
+import { ReleaseBadge } from "@/features/release-window";
 import { CardLogo, detailLink, useHoverPreview } from "./title-preview";
 import { t } from "@/shared/i18n";
 
@@ -19,6 +20,8 @@ export interface RowItem {
   rating: number;
   /** Só filmes entram na "Minha lista". */
   movie?: Movie;
+  /** Consulta o selo de cinema mesmo para filme antigo (relançamento em cartaz). */
+  alwaysCheckRelease?: boolean;
 }
 
 type TrendingResult = Movie & {
@@ -52,6 +55,11 @@ export function fromTv(s: TvShow): RowItem {
     year: s.first_air_date?.slice(0, 4) || null,
     rating: s.vote_average,
   };
+}
+
+/** Fileira de cinemas: pode ser relançamento, então sempre checa o selo. */
+export function fromNowPlaying(m: Movie): RowItem {
+  return { ...fromMovie(m), alwaysCheckRelease: true };
 }
 
 /** Resultado de /trending/all: separa filme e série; ignora pessoas. */
@@ -260,6 +268,9 @@ function LandscapeCard({ item }: { item: RowItem }) {
         <div className="absolute inset-0 flex items-end p-3">
           <CardLogo item={item} />
         </div>
+        {item.kind === "movie" && (
+          <ReleaseBadge movieId={item.id} releaseDate={item.alwaysCheckRelease ? null : item.movie?.release_date} className="absolute left-2 top-2" />
+        )}
       </Link>
       {preview}
     </div>
@@ -354,13 +365,21 @@ function Top10Card({ item, rank }: { item: RowItem; rank: number }) {
       >
         <RankNumber rank={rank} />
         {/* Pôster encostado no número, cobrindo um pouco dele (como na Netflix) */}
-        <img
-          src={posterUrl(item.poster, "w342")}
-          alt=""
-          loading="lazy"
-          style={{ width: "var(--pw)" }}
-          className="relative aspect-[2/3] shrink-0 rounded-md object-cover shadow-lg group-focus-visible/top:ring-2 group-focus-visible/top:ring-ring"
-        />
+        <span className="relative shrink-0" style={{ width: "var(--pw)" }}>
+          <img
+            src={posterUrl(item.poster, "w342")}
+            alt=""
+            loading="lazy"
+            className="aspect-[2/3] w-full rounded-md object-cover shadow-lg group-focus-visible/top:ring-2 group-focus-visible/top:ring-ring"
+          />
+          {item.kind === "movie" && (
+            <ReleaseBadge
+              movieId={item.id}
+              releaseDate={item.alwaysCheckRelease ? null : item.movie?.release_date}
+              className="absolute bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap"
+            />
+          )}
+        </span>
       </Link>
       {preview}
     </div>

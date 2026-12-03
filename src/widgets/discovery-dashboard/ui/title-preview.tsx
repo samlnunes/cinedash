@@ -9,6 +9,7 @@ import { useTitleLogo } from "@/features/movie-details";
 import { useJellyfinLibrary } from "@/features/jellyfin";
 import { tmdbFetch, posterUrl } from "@/shared/api/tmdb/client";
 import { AgeRatingBadge } from "@/shared/ui/age-rating";
+import { ReleaseBadge } from "@/features/release-window";
 import { youtubeLanguageParams } from "@/shared/lib/content-language";
 import { canPlayWithSound, readSoundPref, writeSoundPref } from "@/shared/lib/sound-pref";
 import type { RowItem } from "./title-rows";
@@ -255,6 +256,7 @@ function PreviewCard({
             </span>
           ))}
           <AgeRatingBadge rating={data?.certification} className="size-6 text-xs" />
+          {item.kind === "movie" && <ReleaseBadge movieId={item.id} releaseDate={item.alwaysCheckRelease ? null : item.movie?.release_date} />}
         </div>
 
         {data && data.genres.length > 0 && (

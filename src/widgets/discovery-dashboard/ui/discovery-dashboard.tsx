@@ -19,6 +19,7 @@ import {
   getTrendingMovies,
   getTrendingTv,
   getUpcomingMovies,
+  getNowPlayingMovies,
   type Movie,
 } from "@/entities/movie";
 import {
@@ -36,6 +37,7 @@ import {
   QueryRow,
   StaticRow,
   fromMovie,
+  fromNowPlaying,
   fromTrending,
   fromTv,
 } from "./title-rows";
@@ -72,6 +74,13 @@ export function DiscoveryDashboard() {
           queryKey={["trending-movies"]}
           queryFn={() => getTrendingMovies()}
           map={fromMovie}
+        />
+
+        <QueryRow
+          title={t("O que assistir nos cinemas")}
+          queryKey={["now-playing-br"]}
+          queryFn={() => getNowPlayingMovies()}
+          map={fromNowPlaying}
         />
 
         {recommendations && recommendations.length > 0 && (

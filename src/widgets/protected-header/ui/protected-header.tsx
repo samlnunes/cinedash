@@ -127,7 +127,11 @@ export function ProtectedHeader() {
   const overlay = isImmersive(pathname) && !scrolled;
   const navItems = isAdmin() ? [...NAV, ADMIN_ITEM] : NAV;
   const current = navItems.find(
-    (n) => pathname === n.to || pathname.startsWith(`${n.to}/`),
+    (n) =>
+      pathname === n.to ||
+      pathname.startsWith(`${n.to}/`) ||
+      // Admin tem abas (pedidos, usuários): qualquer /admin/* marca o item.
+      (n.to === "/admin/requests" && pathname.startsWith("/admin/")),
   );
 
   const handleLogout = async () => {
