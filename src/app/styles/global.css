@@ -180,3 +180,23 @@ code {
     }
   }
 }
+/* Tela de login: mural de pôsteres deslizando devagar */
+@keyframes poster-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@layer utilities {
+  .animate-poster-marquee {
+    animation: poster-marquee var(--marquee-duration, 120s) linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .animate-poster-marquee {
+      animation: none;
+    }
+  }
+}

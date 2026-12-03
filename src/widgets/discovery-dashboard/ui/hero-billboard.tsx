@@ -370,7 +370,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
       aria-roledescription="carrossel"
       aria-label="Adicionados recentemente ao servidor"
       tabIndex={0}
-      className="group/hero relative left-1/2 -ml-[50vw] w-screen -mt-[5.5rem] mb-4 overflow-hidden outline-none h-[75svh] min-h-[440px] md:h-[100svh] md:min-h-[520px]"
+      className="group/hero relative left-1/2 -ml-[50vw] w-screen -mt-[5.5rem] mb-4 overflow-hidden outline-none [container-type:size] h-[75svh] min-h-[440px] md:h-[100svh] md:min-h-[520px]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -426,7 +426,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
                 "*",
               )
             }
-            className={`pointer-events-none absolute left-1/2 top-1/2 h-[max(56.25vw,100%)] w-[max(100%,calc(75svh*16/9))] md:w-[max(100%,calc(100svh*16/9))] -translate-x-1/2 -translate-y-1/2 scale-[1.15] transition-opacity duration-700 ${
+            className={`pointer-events-none absolute left-1/2 top-1/2 h-[max(100cqh,calc(100cqw*9/16))] w-[max(100cqw,calc(100cqh*16/9))] -translate-x-1/2 -translate-y-1/2 scale-[1.35] transition-opacity duration-700 ${
               trailerPlaying ? "opacity-100" : "opacity-0"
             }`}
           />

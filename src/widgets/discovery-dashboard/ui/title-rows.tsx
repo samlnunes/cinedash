@@ -199,10 +199,10 @@ function Rail({ children }: { children: ReactNode }) {
           <ChevronLeft className="size-7" />
         </button>
       )}
-      {/* py/-my: espaço para o card crescer no hover sem ser cortado */}
+      {/* Trilho sangra até as bordas da tela; o snap respeita o recuo da página */}
       <div
         ref={ref}
-        className="scrollbar-none -my-6 flex snap-x gap-2 overflow-x-auto overflow-y-visible py-6 sm:gap-3"
+        className="scrollbar-none -mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 py-2 sm:-mx-[4vw] sm:scroll-px-[4vw] sm:gap-3 sm:px-[4vw]"
       >
         {children}
       </div>
@@ -240,48 +240,49 @@ function detailLink(item: RowItem) {
 }
 
 function LandscapeCard({ item }: { item: RowItem }) {
+  // Tudo acontece dentro do card: nada escapa do trilho (que corta no overflow)
+  // e nada cobre o título da fileira.
   return (
-    <div
-      className={`group/card relative shrink-0 snap-start ${CARD_WIDTH} transition-transform duration-300 hover:z-10 hover:scale-[1.12] focus-within:z-10`}
-    >
+    <div className={`group/card relative shrink-0 snap-start ${CARD_WIDTH}`}>
       <Link
         {...detailLink(item)}
-        className="block overflow-hidden rounded-md bg-muted shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover/card:rounded-b-none group-hover/card:shadow-2xl"
+        className="relative block aspect-video overflow-hidden rounded-md bg-muted shadow-sm outline-none ring-0 ring-white/0 transition-[box-shadow,transform] duration-300 ease-out hover:shadow-[0_10px_30px_-8px_rgba(0,0,0,0.8)] hover:ring-2 hover:ring-white/70 focus-visible:ring-2 focus-visible:ring-white/70"
       >
-        <div className="relative aspect-video">
-          <img
-            src={posterUrl(item.backdrop, "w780")}
-            alt={item.title}
-            loading="lazy"
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent px-2.5 pb-2 pt-8">
-            <p className="line-clamp-2 text-xs font-semibold leading-tight text-white drop-shadow sm:text-sm">
-              {item.title}
-            </p>
+        <img
+          src={posterUrl(item.backdrop, "w780")}
+          alt={item.title}
+          loading="lazy"
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover/card:scale-[1.06]"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent transition-opacity duration-300 group-hover/card:from-black/95 group-hover/card:via-black/50" />
+        <div className="absolute inset-x-0 bottom-0 px-2.5 pb-2 transition-transform duration-300 ease-out md:group-hover/card:-translate-y-0.5">
+          <p className="line-clamp-2 text-xs font-semibold leading-tight text-white drop-shadow sm:text-sm">
+            {item.title}
+          </p>
+          {/* Detalhes que surgem no hover (desktop), dentro do próprio card */}
+          <div className="hidden md:grid grid-rows-[0fr] opacity-0 transition-all duration-300 ease-out group-hover/card:grid-rows-[1fr] group-hover/card:opacity-100 group-focus-within/card:grid-rows-[1fr] group-focus-within/card:opacity-100">
+            <div className="overflow-hidden">
+              <div className="flex items-center gap-2 pt-1.5 text-[11px] text-white/75">
+                {item.rating > 0 && (
+                  <span className="inline-flex items-center gap-0.5 font-medium text-white">
+                    <Star className="size-3 fill-yellow-400 text-yellow-400" />
+                    {item.rating.toFixed(1)}
+                  </span>
+                )}
+                {item.year && <span>{item.year}</span>}
+                <span className="rounded border border-white/30 px-1 text-[10px] uppercase leading-4">
+                  {item.kind === "movie" ? "Filme" : "Série"}
+                </span>
+              </div>
+            </div>
           </div>
         </div>
       </Link>
-      {/* Painel que aparece no hover (desktop) */}
-      <div className="pointer-events-none absolute inset-x-0 top-full hidden rounded-b-md bg-card px-2.5 py-2 opacity-0 shadow-2xl transition-opacity duration-200 group-hover/card:pointer-events-auto group-hover/card:opacity-100 md:block">
-        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-          {item.rating > 0 && (
-            <span className="inline-flex items-center gap-0.5 font-medium text-foreground">
-              <Star className="size-3 fill-yellow-400 text-yellow-400" />
-              {item.rating.toFixed(1)}
-            </span>
-          )}
-          {item.year && <span>{item.year}</span>}
-          <span className="rounded border px-1 text-[10px] uppercase">
-            {item.kind === "movie" ? "Filme" : "Série"}
-          </span>
-          {item.movie && (
-            <span className="ml-auto">
-              <WatchlistButton movie={item.movie} />
-            </span>
-          )}
+      {item.movie && (
+        <div className="absolute right-2 top-2 hidden scale-90 opacity-0 transition-all duration-300 ease-out group-hover/card:scale-100 group-hover/card:opacity-100 group-focus-within/card:opacity-100 md:block">
+          <WatchlistButton movie={item.movie} />
         </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -296,7 +297,7 @@ function WatchlistButton({ movie }: { movie: Movie }) {
       onClick={() => toggle(movie)}
       aria-label={inList ? "Remover da minha lista" : "Adicionar à minha lista"}
       title={inList ? "Remover da minha lista" : "Adicionar à minha lista"}
-      className="flex size-7 items-center justify-center rounded-full border border-foreground/40 text-foreground transition hover:border-foreground disabled:opacity-50"
+      className="flex size-7 items-center justify-center rounded-full border border-white/50 bg-black/60 text-white backdrop-blur-sm transition hover:border-white hover:bg-black/80 disabled:opacity-50"
     >
       {inList ? <Check className="size-3.5" /> : <Plus className="size-3.5" />}
     </button>
@@ -323,7 +324,7 @@ function Top10Strip({ items }: { items: RowItem[] }) {
             src={posterUrl(item.poster, "w342")}
             alt={item.title}
             loading="lazy"
-            className="relative -ml-[6%] aspect-[2/3] w-[52%] rounded-md object-cover shadow-lg transition-transform duration-300 group-hover/top:scale-105 group-focus-visible/top:ring-2 group-focus-visible/top:ring-ring"
+            className="relative -ml-[6%] aspect-[2/3] w-[52%] rounded-md object-cover shadow-lg transition-transform duration-300 group-hover/top:scale-[1.03] group-focus-visible/top:ring-2 group-focus-visible/top:ring-ring"
           />
         </Link>
       ))}
