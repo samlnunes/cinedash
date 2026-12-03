@@ -19,7 +19,11 @@ describe('computeRelease', () => {
   it('estreou lá fora, Brasil só dia 10: em breve, não "nos cinemas"', () => {
     const r = computeRelease(rd([['FR', 3, '2026-12-02'], ['BR', 3, '2026-12-10']]), now)
     expect(r).toMatchObject({ phase: 'upcoming', inTheaters: false, abroad: false })
-    expect(r.theatrical?.toISOString().slice(0, 10)).toBe('2026-12-10')
+    expect(r.theatrical?.getDate()).toBe(10)
+  })
+  it('data do TMDB é o dia local, não UTC (estreia 3/12 não vira 2/12)', () => {
+    const r = computeRelease(rd([['BR', 3, '2026-12-03']]), now)
+    expect(r.theatrical?.getDate()).toBe(3)
   })
   it('sem data no Brasil: marca como lá fora', () => {
     const r = computeRelease(rd([['FR', 3, '2026-12-02']]), now)

@@ -37,9 +37,18 @@ export const IN_THEATERS_DAYS = 42
 const THEATRICAL = [2, 3]
 const HOME = [4, 5, 6]
 
+/**
+ * O TMDB manda "2026-12-03T00:00:00.000Z", mas é só um dia, sem hora. Lido como
+ * UTC vira 2 de dez 21h no Brasil; aqui vira meia-noite local do próprio dia.
+ */
+function localDay(iso: string) {
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
 export function computeRelease(data: ReleaseDates, now = new Date()): ReleaseInfo {
   const all = data.results.flatMap((c) =>
-    c.release_dates.map((r) => ({ country: c.iso_3166_1, type: r.type, date: new Date(r.release_date) })),
+    c.release_dates.map((r) => ({ country: c.iso_3166_1, type: r.type, date: localDay(r.release_date) })),
   )
   const earliest = (list: typeof all) =>
     list.length ? new Date(Math.min(...list.map((r) => r.date.getTime()))) : null
