@@ -1,5 +1,5 @@
 export { useMovieDetailsQuery, selectTrailer } from './model/use-movie-details-query'
-export { MovieTrailer } from './ui/movie-trailer'
+export { HeroTrailer, TrailerModal } from './ui/movie-trailer'
 export { MovieCastList } from './ui/movie-cast-list'
 export { MovieWatchProviders } from './ui/movie-watch-providers'
 export { TitleHeading, useTitleLogo } from './ui/title-heading'

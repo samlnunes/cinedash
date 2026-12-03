@@ -19,6 +19,7 @@ import { Route as ProtectedSeriesRouteImport } from './pages/_protected/series'
 import { Route as ProtectedRequestsRouteImport } from './pages/_protected/requests'
 import { Route as ProtectedProfileRouteImport } from './pages/_protected/profile'
 import { Route as ProtectedFeedRouteImport } from './pages/_protected/feed'
+import { Route as ProtectedExploreRouteImport } from './pages/_protected/explore'
 import { Route as ProtectedDashboardRouteImport } from './pages/_protected/dashboard'
 import { Route as ProtectedTvTvIdRouteImport } from './pages/_protected/tv.$tvId'
 import { Route as ProtectedMovieMovieIdRouteImport } from './pages/_protected/movie.$movieId'
@@ -73,6 +74,11 @@ const ProtectedFeedRoute = ProtectedFeedRouteImport.update({
   path: '/feed',
   getParentRoute: () => ProtectedRoute,
 } as any)
+const ProtectedExploreRoute = ProtectedExploreRouteImport.update({
+  id: '/explore',
+  path: '/explore',
+  getParentRoute: () => ProtectedRoute,
+} as any)
 const ProtectedDashboardRoute = ProtectedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -98,6 +104,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/dashboard': typeof ProtectedDashboardRoute
+  '/explore': typeof ProtectedExploreRoute
   '/feed': typeof ProtectedFeedRoute
   '/profile': typeof ProtectedProfileRoute
   '/requests': typeof ProtectedRequestsRoute
@@ -113,6 +120,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/dashboard': typeof ProtectedDashboardRoute
+  '/explore': typeof ProtectedExploreRoute
   '/feed': typeof ProtectedFeedRoute
   '/profile': typeof ProtectedProfileRoute
   '/requests': typeof ProtectedRequestsRoute
@@ -130,6 +138,7 @@ export interface FileRoutesById {
   '/_protected': typeof ProtectedRouteWithChildren
   '/login': typeof LoginRoute
   '/_protected/dashboard': typeof ProtectedDashboardRoute
+  '/_protected/explore': typeof ProtectedExploreRoute
   '/_protected/feed': typeof ProtectedFeedRoute
   '/_protected/profile': typeof ProtectedProfileRoute
   '/_protected/requests': typeof ProtectedRequestsRoute
@@ -147,6 +156,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/dashboard'
+    | '/explore'
     | '/feed'
     | '/profile'
     | '/requests'
@@ -162,6 +172,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/dashboard'
+    | '/explore'
     | '/feed'
     | '/profile'
     | '/requests'
@@ -178,6 +189,7 @@ export interface FileRouteTypes {
     | '/_protected'
     | '/login'
     | '/_protected/dashboard'
+    | '/_protected/explore'
     | '/_protected/feed'
     | '/_protected/profile'
     | '/_protected/requests'
@@ -269,6 +281,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedFeedRouteImport
       parentRoute: typeof ProtectedRoute
     }
+    '/_protected/explore': {
+      id: '/_protected/explore'
+      path: '/explore'
+      fullPath: '/explore'
+      preLoaderRoute: typeof ProtectedExploreRouteImport
+      parentRoute: typeof ProtectedRoute
+    }
     '/_protected/dashboard': {
       id: '/_protected/dashboard'
       path: '/dashboard'
@@ -302,6 +321,7 @@ declare module '@tanstack/react-router' {
 
 interface ProtectedRouteChildren {
   ProtectedDashboardRoute: typeof ProtectedDashboardRoute
+  ProtectedExploreRoute: typeof ProtectedExploreRoute
   ProtectedFeedRoute: typeof ProtectedFeedRoute
   ProtectedProfileRoute: typeof ProtectedProfileRoute
   ProtectedRequestsRoute: typeof ProtectedRequestsRoute
@@ -315,6 +335,7 @@ interface ProtectedRouteChildren {
 
 const ProtectedRouteChildren: ProtectedRouteChildren = {
   ProtectedDashboardRoute: ProtectedDashboardRoute,
+  ProtectedExploreRoute: ProtectedExploreRoute,
   ProtectedFeedRoute: ProtectedFeedRoute,
   ProtectedProfileRoute: ProtectedProfileRoute,
   ProtectedRequestsRoute: ProtectedRequestsRoute,

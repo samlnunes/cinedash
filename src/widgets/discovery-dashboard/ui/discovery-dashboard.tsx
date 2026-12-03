@@ -5,8 +5,10 @@ import {
   BookmarkPlus,
   BookmarkMinus,
   MessageSquare,
+  Compass,
 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
+import { PageHeader } from "@/shared/ui/page-header";
 import {
   MovieCard,
   MovieCardSkeleton,
@@ -55,39 +57,8 @@ const GENRE_ROWS = [
 const SKELETON_COUNT = 12;
 
 export function DiscoveryDashboard() {
-  const {
-    data,
-    isLoading,
-    isError,
-    error,
-    refetch,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-  } = useDiscoveryQuery();
   const { data: recentMovies } = useJellyfinRecent();
   const { data: recommendations } = useRecommendations();
-
-  const loadMoreRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = loadMoreRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) {
-          fetchNextPage();
-        }
-      },
-      { rootMargin: "600px" },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
-
-  const allResults = data?.pages.flatMap((p) => p.results) ?? [];
-  const filteredResults = allResults.filter(
-    (m: any) => m.media_type !== "person",
-  );
 
   return (
     <div className="space-y-6">
@@ -163,16 +134,51 @@ export function DiscoveryDashboard() {
         />
       </div>
 
-      {/* Explorar: busca por filtros + grade (o que antes era o topo da página) */}
-      <div className="flex flex-col gap-4 pt-6 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">Explorar</h2>
-          <p className="text-muted-foreground">
-            Filtre por gênero, ano e nota.
-          </p>
-        </div>
-        <DiscoveryTabs />
-      </div>
+    </div>
+  );
+}
+
+export function ExploreDashboard() {
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useDiscoveryQuery();
+
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) {
+          fetchNextPage();
+        }
+      },
+      { rootMargin: "600px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  const allResults = data?.pages.flatMap((p) => p.results) ?? [];
+  const filteredResults = allResults.filter(
+    (m: any) => m.media_type !== "person",
+  );
+
+  return (
+    <div className="space-y-8">
+      <PageHeader
+        icon={<Compass />}
+        title="Explorar"
+        subtitle="Filtre por gênero, ano e nota."
+        actions={<DiscoveryTabs />}
+      />
 
       <DiscoveryFilters />
 

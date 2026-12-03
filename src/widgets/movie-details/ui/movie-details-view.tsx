@@ -13,7 +13,7 @@ import { Button } from "@/shared/ui/button";
 import type { Movie, WatchProviderCountry } from "@/entities/movie";
 import {
   useMovieDetailsQuery,
-  MovieTrailer,
+  TrailerModal,
   MovieCastList,
   MovieWatchProviders,
   TitleHeading,
@@ -99,7 +99,7 @@ export function MovieDetailsView({ movieId }: MovieDetailsViewProps) {
         rating={detail.vote_average}
         genreNames={genreNames}
         movie={movieForWatchlist}
-        hasTrailer={!!trailer}
+        trailerKey={trailer?.key ?? null}
       />
 
       <ProvidersAndRating
@@ -114,20 +114,8 @@ export function MovieDetailsView({ movieId }: MovieDetailsViewProps) {
         <MovieCastList cast={credits?.cast ?? []} />
       </section>
 
-      <section id="trailer" className="mt-14 scroll-mt-24 space-y-5">
-        <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">
-          Trailer
-        </h2>
-        <MovieTrailer trailer={trailer} />
-      </section>
     </div>
   );
-}
-
-function scrollToTrailer() {
-  document
-    .getElementById("trailer")
-    ?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function HeroSection({
@@ -141,7 +129,7 @@ function HeroSection({
   rating,
   genreNames,
   movie,
-  hasTrailer,
+  trailerKey,
 }: {
   title: string;
   tagline: string | null;
@@ -153,7 +141,7 @@ function HeroSection({
   rating: number;
   genreNames: string[];
   movie: Movie;
-  hasTrailer: boolean;
+  trailerKey: string | null;
 }) {
   const { toggle, isPending: watchlistPending } = useToggleWatchlist();
   const inList = useIsInWatchlist(movie.id);
@@ -161,9 +149,10 @@ function HeroSection({
   const { data: jellyfin } = useJellyfinAvailability(movie.id);
   const [requestModalOpen, setRequestModalOpen] = useState(false);
   const [postModalOpen, setPostModalOpen] = useState(false);
+  const [trailerOpen, setTrailerOpen] = useState(false);
 
   return (
-    <DetailsHero backdropPath={backdropPath} posterPath={posterPath}>
+    <DetailsHero backdropPath={backdropPath} posterPath={posterPath} trailerKey={trailerKey}>
       <div className="max-w-3xl animate-in fade-in slide-in-from-bottom-2 duration-700">
         <TitleHeading mediaType="movie" tmdbId={movie.id} title={title} />
 
@@ -255,11 +244,11 @@ function HeroSection({
               </>
             )}
           </Button>
-          {hasTrailer && (
+          {trailerKey && (
             <Button
               variant="ghost"
               className={heroSecondaryButtonClass}
-              onClick={scrollToTrailer}
+              onClick={() => setTrailerOpen(true)}
             >
               <Clapperboard className="size-5" />
               Trailer
@@ -285,6 +274,14 @@ function HeroSection({
           />
         </div>
       </div>
+      {trailerKey && (
+        <TrailerModal
+          trailerKey={trailerKey}
+          title={title}
+          open={trailerOpen}
+          onOpenChange={setTrailerOpen}
+        />
+      )}
     </DetailsHero>
   );
 }

@@ -20,7 +20,7 @@ import {
 } from "@/entities/movie/api/movie.api";
 import {
   MovieCastList,
-  MovieTrailer,
+  TrailerModal,
   MovieWatchProviders,
   TitleHeading,
   ExpandableOverview,
@@ -79,6 +79,7 @@ export function TvDetailsView({ tvId }: TvDetailsViewProps) {
   const { data: jellyfin } = useJellyfinAvailability(tvId);
   const [requestModalOpen, setRequestModalOpen] = useState(false);
   const [postModalOpen, setPostModalOpen] = useState(false);
+  const [trailerOpen, setTrailerOpen] = useState(false);
 
   const trailer = videos ? selectTrailer(videos.results) : null;
 
@@ -119,6 +120,7 @@ export function TvDetailsView({ tvId }: TvDetailsViewProps) {
       <DetailsHero
         backdropPath={detail.backdrop_path}
         posterPath={detail.poster_path}
+        trailerKey={trailer?.key ?? null}
       >
         <div className="max-w-3xl animate-in fade-in slide-in-from-bottom-2 duration-700">
           <TitleHeading mediaType="tv" tmdbId={detail.id} title={detail.name} />
@@ -223,7 +225,7 @@ export function TvDetailsView({ tvId }: TvDetailsViewProps) {
               <Button
                 variant="ghost"
                 className={heroSecondaryButtonClass}
-                onClick={scrollToTrailer}
+                onClick={() => setTrailerOpen(true)}
               >
                 <Clapperboard className="size-5" />
                 Trailer
@@ -254,6 +256,14 @@ export function TvDetailsView({ tvId }: TvDetailsViewProps) {
             />
           </div>
         </div>
+        {trailer && (
+          <TrailerModal
+            trailerKey={trailer.key}
+            title={detail.name}
+            open={trailerOpen}
+            onOpenChange={setTrailerOpen}
+          />
+        )}
       </DetailsHero>
 
       {/* Onde assistir + nota do usuário */}
@@ -282,21 +292,8 @@ export function TvDetailsView({ tvId }: TvDetailsViewProps) {
         <MovieCastList cast={credits?.cast ?? []} />
       </section>
 
-      {/* Trailer */}
-      <section id="trailer" className="mt-14 scroll-mt-24 space-y-5">
-        <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">
-          Trailer
-        </h2>
-        <MovieTrailer trailer={trailer} />
-      </section>
     </div>
   );
-}
-
-function scrollToTrailer() {
-  document
-    .getElementById("trailer")
-    ?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function Dot() {

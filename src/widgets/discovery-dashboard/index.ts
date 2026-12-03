@@ -1,1 +1,1 @@
-export { DiscoveryDashboard } from './ui/discovery-dashboard'
+export { DiscoveryDashboard, ExploreDashboard } from './ui/discovery-dashboard'

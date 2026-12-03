@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { posterUrl } from '@/shared/api/tmdb/client'
+import { HeroTrailer } from './movie-trailer'
 
 /** Botão principal do hero (branco sólido, estilo "Assistir"). */
 export const heroPrimaryButtonClass =
@@ -12,6 +13,8 @@ export const heroSecondaryButtonClass =
 interface DetailsHeroProps {
   backdropPath: string | null
   posterPath: string | null
+  /** Trailer do YouTube que toca mudo no fundo, por cima da arte. */
+  trailerKey?: string | null
   children: ReactNode
 }
 
@@ -20,7 +23,7 @@ interface DetailsHeroProps {
  * largura toda da viewport, vinhetas para legibilidade e conteúdo no
  * canto inferior esquerdo.
  */
-export function DetailsHero({ backdropPath, posterPath, children }: DetailsHeroProps) {
+export function DetailsHero({ backdropPath, posterPath, trailerKey, children }: DetailsHeroProps) {
   const art = backdropPath ?? posterPath
 
   return (
@@ -35,6 +38,8 @@ export function DetailsHero({ backdropPath, posterPath, children }: DetailsHeroP
       ) : (
         <div className="absolute inset-0 bg-muted" />
       )}
+
+      {trailerKey && <HeroTrailer trailerKey={trailerKey} />}
 
       {/* Vinhetas (legibilidade do texto e do header transparente) */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/70 to-transparent" />

@@ -1,11 +1,9 @@
 import { useEffect, useRef } from "react";
-import { Link } from "@tanstack/react-router";
-import { Clapperboard, MessageSquare, Rss, Search } from "lucide-react";
-import { Button } from "@/shared/ui/button";
+import { MessageSquare, Rss, Search } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
+import { useAuthStore } from "@/features/auth";
 import { PageHeader } from "@/shared/ui/page-header";
 import { useFeed, PostCard } from "@/features/feed";
-
-const GRID = "grid items-start gap-6 md:grid-cols-2 2xl:grid-cols-3";
 
 export function FeedDashboard() {
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } =
@@ -29,6 +27,15 @@ export function FeedDashboard() {
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const posts = data?.pages.flatMap((p) => p) ?? [];
+  const user = useAuthStore((s) => s.user);
+  const profile = useAuthStore((s) => s.profile);
+  const avatarUrl = profile?.avatar_url ?? null;
+  const initials = (profile?.display_name ?? user?.email ?? "?")
+    .split(" ")
+    .map((n) => n[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
 
   return (
     <div className="space-y-8">
@@ -38,87 +45,72 @@ export function FeedDashboard() {
         subtitle="Veja o que a comunidade está assistindo."
       />
 
-      {/* Composer / CTA */}
-      <section className="relative isolate overflow-hidden rounded-2xl border bg-card p-5 sm:p-6">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-fuchsia-500/15 via-purple-500/10 to-transparent"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-10 -top-16 -z-10 size-56 rounded-full bg-fuchsia-500/10 blur-3xl"
-        />
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/10">
-            <Clapperboard className="size-6" aria-hidden />
+      <div className="mx-auto w-full max-w-2xl">
+        {/* Composer: abre a busca para escolher o filme e compartilhar */}
+        <button
+          type="button"
+          onClick={openSearch}
+          className="group flex w-full items-center gap-3 rounded-2xl border bg-card px-4 py-3.5 text-left transition-colors hover:border-white/20 sm:gap-4 sm:px-5"
+        >
+          <Avatar className="size-11 shrink-0 ring-2 ring-border">
+            <AvatarImage src={avatarUrl ?? undefined} />
+            <AvatarFallback>{initials}</AvatarFallback>
+          </Avatar>
+          <span className="flex-1 text-base text-muted-foreground transition-colors group-hover:text-foreground/80">
+            O que você assistiu hoje?
           </span>
-          <div className="min-w-0 flex-1">
-            <p className="font-heading text-lg font-semibold sm:text-xl">
-              Assistiu algo?
-            </p>
-            <p className="text-sm text-muted-foreground sm:text-base">
-              Busque o filme e clique em{" "}
-              <strong className="text-foreground">Compartilhar</strong> para
-              contar o que achou.
-            </p>
-          </div>
-          <Button size="lg" className="shrink-0" asChild>
-            <Link to="/dashboard">
-              <Search className="size-4" />
-              Buscar filme
-            </Link>
-          </Button>
-        </div>
-      </section>
+          <span className="hidden items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-black sm:inline-flex">
+            <Search className="size-4" />
+            Buscar filme
+          </span>
+        </button>
 
-      {isLoading && (
-        <div className={GRID}>
-          {Array.from({ length: 3 }, (_, i) => (
-            <PostSkeleton key={i} />
+        <div className="mt-6 divide-y divide-border overflow-hidden rounded-2xl border bg-card/60">
+          {isLoading &&
+            Array.from({ length: 3 }, (_, i) => <PostSkeleton key={i} />)}
+
+          {!isLoading && posts.length === 0 && (
+            <div className="flex flex-col items-center gap-4 px-6 py-20 text-center">
+              <span className="flex size-16 items-center justify-center rounded-full bg-muted">
+                <MessageSquare className="size-8 text-muted-foreground" />
+              </span>
+              <p className="text-base text-muted-foreground">
+                Nenhuma publicação ainda. Seja o primeiro!
+              </p>
+            </div>
+          )}
+
+          {posts.map((post) => (
+            <PostCard key={post.id} post={post as any} />
           ))}
+          {isFetchingNextPage && <PostSkeleton />}
         </div>
-      )}
-
-      {!isLoading && posts.length === 0 && (
-        <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed bg-card/40 px-6 py-20 text-center">
-          <span className="flex size-16 items-center justify-center rounded-full bg-muted">
-            <MessageSquare className="size-8 text-muted-foreground" />
-          </span>
-          <p className="text-base text-muted-foreground">
-            Nenhuma publicação ainda. Seja o primeiro!
+        {posts.length > 0 && <div ref={loadMoreRef} className="h-10" />}
+        {posts.length > 0 && !hasNextPage && (
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            Você chegou ao fim do feed.
           </p>
-        </div>
-      )}
-
-      {posts.length > 0 && (
-        <>
-          <div className={GRID}>
-            {posts.map((post) => (
-              <PostCard key={post.id} post={post as any} />
-            ))}
-            {isFetchingNextPage && <PostSkeleton />}
-          </div>
-          <div ref={loadMoreRef} className="h-10" />
-        </>
-      )}
+        )}
+      </div>
     </div>
+  );
+}
+
+/** A busca global escuta Ctrl/⌘+K; o composer reaproveita o mesmo atalho. */
+function openSearch() {
+  document.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true }),
   );
 }
 
 function PostSkeleton() {
   return (
-    <div className="overflow-hidden rounded-2xl border bg-card">
-      <div className="aspect-video animate-pulse bg-muted" />
-      <div className="space-y-3 p-5">
-        <div className="flex items-center gap-3">
-          <div className="size-10 animate-pulse rounded-full bg-muted" />
-          <div className="flex-1 space-y-2">
-            <div className="h-4 w-1/3 animate-pulse rounded bg-muted" />
-            <div className="h-3 w-1/5 animate-pulse rounded bg-muted" />
-          </div>
-        </div>
+    <div className="flex gap-4 px-6 py-5">
+      <div className="size-11 shrink-0 animate-pulse rounded-full bg-muted" />
+      <div className="flex-1 space-y-3">
+        <div className="h-4 w-1/3 animate-pulse rounded bg-muted" />
         <div className="h-4 w-full animate-pulse rounded bg-muted" />
-        <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
+        <div className="aspect-[16/8] animate-pulse rounded-xl bg-muted" />
       </div>
     </div>
   );

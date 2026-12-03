@@ -114,124 +114,133 @@ export function PostCard({ post }: PostCardProps) {
   };
 
   return (
-    <article className="group/post overflow-hidden rounded-2xl border bg-card shadow-lg shadow-black/20 transition-colors hover:border-white/15">
-      {/* Movie */}
-      <button
-        type="button"
-        onClick={goToDetails}
-        aria-label={`Abrir detalhes de ${post.title}`}
-        className="relative block aspect-video w-full cursor-pointer overflow-hidden bg-muted text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-      >
-        {backdropLoading ? (
-          <div className="size-full animate-pulse bg-muted" />
-        ) : backdropUrl ? (
-          <img
-            src={backdropUrl}
-            alt=""
-            loading="lazy"
-            className="size-full object-cover transition-transform duration-700 group-hover/post:scale-105"
-          />
-        ) : (
-          <>
-            <img
-              src={posterUrl(post.poster_path, "w342")}
-              alt=""
-              aria-hidden
-              className="absolute inset-0 size-full scale-125 object-cover opacity-40 blur-2xl"
-            />
-            <img
-              src={posterUrl(post.poster_path, "w342")}
-              alt=""
-              loading="lazy"
-              className="relative mx-auto h-full object-contain py-3 drop-shadow-2xl"
-            />
-          </>
-        )}
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/60 to-transparent p-5 pt-20">
-          <p className="font-heading text-xl font-bold leading-tight text-white drop-shadow line-clamp-2 sm:text-2xl">
-            {post.title}
-          </p>
-          {post.rating != null && post.rating > 0 && (
-            <div
-              className="mt-2 flex items-center gap-2"
-              aria-label={`Nota ${post.rating} de 5`}
-            >
-              <div className="flex items-center gap-0.5" aria-hidden>
-                {[1, 2, 3, 4, 5].map((v) => (
-                  <div key={v} className="relative">
-                    <Star className="size-5 text-white/30" />
-                    {post.rating! >= v - 0.5 && (
-                      <div
-                        className="absolute inset-0 overflow-hidden"
-                        style={{ width: post.rating! >= v ? "100%" : "50%" }}
-                      >
-                        <Star className="size-5 fill-yellow-400 text-yellow-400" />
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-              <span className="text-sm font-semibold text-white/90 tabular-nums">
-                {post.rating.toFixed(1)}
-              </span>
-            </div>
-          )}
-        </div>
-      </button>
+    <article className="group/post px-4 py-5 transition-colors hover:bg-white/[0.02] sm:px-6">
+      <div className="flex gap-3 sm:gap-4">
+        <Avatar className="size-11 shrink-0 ring-2 ring-border">
+          <AvatarImage src={profile?.avatar_url ?? undefined} />
+          <AvatarFallback className="text-sm">{initials}</AvatarFallback>
+        </Avatar>
 
-      {/* Header + Comment */}
-      <div className="space-y-4 p-5">
-        <div className="flex items-center gap-3">
-          <Avatar className="size-10 ring-2 ring-border">
-            <AvatarImage src={profile?.avatar_url ?? undefined} />
-            <AvatarFallback className="text-sm">{initials}</AvatarFallback>
-          </Avatar>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-base font-semibold leading-tight">
-              {profile?.display_name}
+        <div className="min-w-0 flex-1 space-y-3">
+          {/* Autor */}
+          <div className="flex items-start gap-2">
+            <p className="min-w-0 flex-1 text-[15px] leading-snug">
+              <span className="font-semibold">{profile?.display_name}</span>{" "}
+              <span className="text-muted-foreground">
+                {post.rating != null && post.rating > 0 ? "avaliou" : "comentou"}
+              </span>
+              <span className="text-muted-foreground"> · </span>
+              <time
+                dateTime={post.created_at}
+                title={formatFullDate(post.created_at)}
+                className="text-muted-foreground"
+              >
+                {formatRelative(post.created_at)}
+              </time>
             </p>
-            <time
-              dateTime={post.created_at}
-              title={formatFullDate(post.created_at)}
-              className="text-sm text-muted-foreground"
-            >
-              {formatRelative(post.created_at)}
-            </time>
+            {isOwner && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="-mt-1 text-muted-foreground opacity-60 hover:bg-destructive/10 hover:text-destructive hover:opacity-100"
+                onClick={() => deletePost.mutate(post.id)}
+                disabled={deletePost.isPending}
+                aria-label="Excluir publicação"
+                title="Excluir publicação"
+              >
+                <Trash2 className="size-4" />
+              </Button>
+            )}
           </div>
-          {isOwner && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-              onClick={() => deletePost.mutate(post.id)}
-              disabled={deletePost.isPending}
-              aria-label="Excluir publicação"
-              title="Excluir publicação"
-            >
-              <Trash2 className="size-4" />
-            </Button>
-          )}
-        </div>
 
-        {post.body &&
-          (hasSpoiler ? (
-            <button
-              type="button"
-              onClick={() => setSpoilerRevealed(true)}
-              className="flex w-full items-center gap-2 rounded-lg border border-dashed border-destructive/40 bg-destructive/5 px-4 py-3 text-left transition-colors hover:bg-destructive/10"
-            >
-              <EyeOff className="size-4 shrink-0 text-destructive" />
-              <span className="text-sm font-medium text-destructive">
-                Contém spoiler — toque para revelar
-              </span>
-            </button>
-          ) : (
-            <ExpandableText text={post.body} />
-          ))}
+          {/* Texto */}
+          {post.body &&
+            (hasSpoiler ? (
+              <button
+                type="button"
+                onClick={() => setSpoilerRevealed(true)}
+                className="flex w-full items-center gap-2 rounded-lg border border-dashed border-destructive/40 bg-destructive/5 px-4 py-3 text-left transition-colors hover:bg-destructive/10"
+              >
+                <EyeOff className="size-4 shrink-0 text-destructive" />
+                <span className="text-sm font-medium text-destructive">
+                  Contém spoiler — toque para revelar
+                </span>
+              </button>
+            ) : (
+              <ExpandableText text={post.body} />
+            ))}
+
+          {/* Filme anexado */}
+          <button
+            type="button"
+            onClick={goToDetails}
+            aria-label={`Abrir detalhes de ${post.title}`}
+            className="group/media relative block aspect-[16/8] w-full cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-muted text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {backdropLoading ? (
+              <div className="size-full animate-pulse bg-muted" />
+            ) : backdropUrl ? (
+              <img
+                src={backdropUrl}
+                alt=""
+                loading="lazy"
+                className="size-full object-cover transition-transform duration-700 group-hover/media:scale-[1.03]"
+              />
+            ) : (
+              <img
+                src={posterUrl(post.poster_path, "w342")}
+                alt=""
+                aria-hidden
+                className="absolute inset-0 size-full scale-125 object-cover opacity-50 blur-2xl"
+              />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 flex items-end gap-3 p-4">
+              {post.poster_path && (
+                <img
+                  src={posterUrl(post.poster_path, "w185")}
+                  alt=""
+                  loading="lazy"
+                  className="hidden aspect-[2/3] w-14 shrink-0 rounded-md object-cover shadow-lg ring-1 ring-white/20 sm:block"
+                />
+              )}
+              <div className="min-w-0">
+                <p className="font-heading text-lg font-bold leading-tight text-white drop-shadow line-clamp-2 sm:text-xl">
+                  {post.title}
+                </p>
+                {post.rating != null && post.rating > 0 && (
+                  <div
+                    className="mt-1.5 flex items-center gap-2"
+                    aria-label={`Nota ${post.rating} de 5`}
+                  >
+                    <div className="flex items-center gap-0.5" aria-hidden>
+                      {[1, 2, 3, 4, 5].map((v) => (
+                        <div key={v} className="relative">
+                          <Star className="size-4 text-white/30" />
+                          {post.rating! >= v - 0.5 && (
+                            <div
+                              className="absolute inset-0 overflow-hidden"
+                              style={{ width: post.rating! >= v ? "100%" : "50%" }}
+                            >
+                              <Star className="size-4 fill-yellow-400 text-yellow-400" />
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    <span className="text-sm font-semibold text-white/90 tabular-nums">
+                      {post.rating.toFixed(1)}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </button>
+        </div>
       </div>
 
       {/* Actions */}
-      <div className="flex items-center gap-1 border-t px-3 py-2">
+      <div className="-ml-2 mt-2 flex items-center gap-1 pl-14 sm:pl-[3.75rem]">
         <Button
           variant="ghost"
           size="sm"
@@ -284,7 +293,7 @@ export function PostCard({ post }: PostCardProps) {
       {(likes?.count ?? 0) > 0 && (
         <Dialog>
           <DialogTrigger asChild>
-            <button className="px-5 pb-3 text-left text-sm text-muted-foreground hover:text-foreground hover:underline">
+            <button className="block pl-14 pt-1 text-left text-sm text-muted-foreground hover:text-foreground hover:underline sm:pl-[3.75rem]">
               Curtido por{" "}
               <span className="font-semibold text-foreground">
                 {likes!.users[0]?.display_name}
@@ -330,7 +339,9 @@ export function PostCard({ post }: PostCardProps) {
 
       {/* Comments */}
       {showComments && (
-        <CommentsSection postId={post.id} comments={comments as any} />
+        <div className="mt-3 pl-14 sm:pl-[3.75rem]">
+          <CommentsSection postId={post.id} comments={comments as any} />
+        </div>
       )}
     </article>
   );
@@ -502,7 +513,7 @@ function CommentsSection({
   };
 
   return (
-    <div className="border-t bg-muted/20 px-5 py-4 space-y-3">
+    <div className="space-y-3 rounded-xl bg-muted/30 px-4 py-3">
       {topLevel.map((comment) => (
         <div key={comment.id} className="space-y-2">
           {renderComment(comment, false)}
