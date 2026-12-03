@@ -147,7 +147,7 @@ function HeroSection({
 
   return (
     <div>
-      <div className="relative -mt-6 left-1/2 -ml-[50vw] w-screen h-44 sm:h-56">
+      <div className="relative -mt-[5.5rem] left-1/2 -ml-[50vw] w-screen h-60 sm:h-80">
         {backdropPath ? (
           <img
             src={posterUrl(backdropPath, "original")}
@@ -158,6 +158,8 @@ function HeroSection({
           <div className="h-full w-full bg-muted" />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/25 to-transparent" />
+        {/* legibilidade do header transparente */}
+        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/60 to-transparent" />
       </div>
 
       <div className="relative z-10 flex flex-col gap-6 sm:flex-row sm:gap-8">

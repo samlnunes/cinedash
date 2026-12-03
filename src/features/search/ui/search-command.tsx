@@ -7,8 +7,23 @@ import { posterUrl } from '@/shared/api/tmdb/client'
 import { searchMovies } from '@/entities/movie/api/movie.api'
 import type { Movie } from '@/entities/movie'
 
-export function SearchCommand() {
-  const [open, setOpen] = useState(false)
+interface SearchCommandProps {
+  /** Controle externo (ex.: botão de lupa no header). Sem isso, só Ctrl+K. */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+}
+
+export function SearchCommand({ open: openProp, onOpenChange }: SearchCommandProps = {}) {
+  const [openState, setOpenState] = useState(false)
+  const open = openProp ?? openState
+  const setOpen = useCallback(
+    (next: boolean | ((o: boolean) => boolean)) => {
+      const value = typeof next === 'function' ? next(open) : next
+      setOpenState(value)
+      onOpenChange?.(value)
+    },
+    [open, onOpenChange],
+  )
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<Movie[]>([])
   const [loading, setLoading] = useState(false)
@@ -27,7 +42,7 @@ export function SearchCommand() {
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [])
+  }, [setOpen])
 
   // Reset on open
   useEffect(() => {

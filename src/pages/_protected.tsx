@@ -24,9 +24,10 @@ function ProtectedLayout() {
   }, [userId])
 
   return (
-    <div className="min-h-screen overflow-hidden bg-background">
+    <div className="min-h-screen overflow-x-clip bg-background">
       <ProtectedHeader />
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      {/* pt = altura do header fixo (4rem) + respiro; pb = barra de abas no celular */}
+      <main className="mx-auto max-w-[1920px] px-4 pt-[5.5rem] pb-24 sm:px-[4%] md:pb-10">
         <Outlet />
       </main>
     </div>

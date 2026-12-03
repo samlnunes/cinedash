@@ -333,7 +333,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
       aria-roledescription="carrossel"
       aria-label="Adicionados recentemente ao servidor"
       tabIndex={0}
-      className="group/hero relative left-1/2 -ml-[50vw] w-screen -mt-6 mb-4 overflow-hidden outline-none h-[68vh] min-h-[440px] md:h-[56.25vw] md:max-h-[86vh] md:min-h-[480px]"
+      className="group/hero relative left-1/2 -ml-[50vw] w-screen -mt-[5.5rem] mb-4 overflow-hidden outline-none h-[75svh] min-h-[440px] md:h-[100svh] md:min-h-[520px]"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -389,7 +389,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
                 "*",
               )
             }
-            className={`pointer-events-none absolute left-0 top-1/2 h-[56.25vw] w-full -translate-y-1/2 scale-[1.2] transition-opacity duration-700 ${
+            className={`pointer-events-none absolute left-1/2 top-1/2 h-[max(56.25vw,100%)] w-[max(100%,calc(100svh*16/9))] -translate-x-1/2 -translate-y-1/2 scale-[1.15] transition-opacity duration-700 ${
               trailerPlaying ? "opacity-100" : "opacity-0"
             }`}
           />
@@ -404,7 +404,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
       <div
         className={`absolute inset-x-0 bottom-[12%] md:bottom-[18%] z-10 ${fadeWhenIdle} ${idle ? "pointer-events-none" : ""}`}
       >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="px-4 sm:px-[4%]">
           <div className="max-w-[min(90vw,40rem)]">
             <HeroLogo
               key={movie.tmdb_id}
@@ -480,7 +480,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
           type="button"
           onClick={toggleMute}
           aria-label={muted ? "Ativar som do trailer" : "Desativar som do trailer"}
-          className="absolute right-6 bottom-[18%] z-20 hidden md:flex size-11 items-center justify-center rounded-full border border-white/60 bg-black/30 text-white backdrop-blur-sm transition hover:bg-white/20"
+          className="absolute right-[4%] bottom-[18%] z-20 hidden md:flex size-11 items-center justify-center rounded-full border border-white/60 bg-black/30 text-white backdrop-blur-sm transition hover:bg-white/20"
         >
           {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
         </button>

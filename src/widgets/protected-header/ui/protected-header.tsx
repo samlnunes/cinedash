@@ -1,16 +1,21 @@
-import { useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   LogOut,
-  Film,
+  Home,
+  Tv,
+  CalendarClock,
   BookMarked,
   ClipboardList,
   MessageSquare,
   Shield,
   Moon,
   Sun,
-  Menu,
+  Search,
+  ChevronDown,
+  User,
+  type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
@@ -21,17 +26,78 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/shared/ui/sheet";
 import { useAuthStore } from "@/features/auth";
 import { useThemeStore, resolveEffectiveTheme } from "@/features/theme";
 import { NotificationBell } from "@/features/notifications";
+import { SearchCommand } from "@/features/search";
 
+const LOGO_LIGHT = "https://www.slntech.com.br/logo-light.svg";
+const LOGO_DARK = "https://www.slntech.com.br/logo-dark.svg";
+
+/** Páginas cujo topo é trailer/arte de ponta a ponta: header começa transparente. */
+function isImmersive(pathname: string) {
+  return (
+    pathname === "/dashboard" ||
+    pathname.startsWith("/movie/") ||
+    pathname.startsWith("/tv/")
+  );
+}
+
+type NavTo =
+  | "/dashboard"
+  | "/series"
+  | "/upcoming"
+  | "/watchlist"
+  | "/requests"
+  | "/feed"
+  | "/admin/requests";
+
+interface NavItem {
+  to: NavTo;
+  label: string;
+  icon: LucideIcon;
+}
+
+const NAV: NavItem[] = [
+  { to: "/dashboard", label: "Início", icon: Home },
+  { to: "/series", label: "Séries", icon: Tv },
+  { to: "/upcoming", label: "Em breve", icon: CalendarClock },
+  { to: "/watchlist", label: "Minha lista", icon: BookMarked },
+  { to: "/requests", label: "Pedidos", icon: ClipboardList },
+  { to: "/feed", label: "Feed", icon: MessageSquare },
+];
+
+const ADMIN_ITEM: NavItem = {
+  to: "/admin/requests",
+  label: "Admin",
+  icon: Shield,
+};
+
+/** Abas da barra inferior no celular (as demais ficam no menu do avatar). */
+const MOBILE_TABS: NavTo[] = [
+  "/dashboard",
+  "/series",
+  "/upcoming",
+  "/watchlist",
+  "/requests",
+];
+
+function useScrolled(threshold = 8) {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > threshold);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [threshold]);
+  return scrolled;
+}
+
+/**
+ * Header no estilo Netflix: fixo, transparente sobre o trailer do topo
+ * (com degradê para legibilidade) e sólido ao rolar ou nas outras páginas.
+ * No celular, a navegação vai para uma barra de abas fixa embaixo.
+ */
 export function ProtectedHeader() {
   const user = useAuthStore((s) => s.user);
   const profile = useAuthStore((s) => s.profile);
@@ -41,7 +107,9 @@ export function ProtectedHeader() {
   const toggle = useThemeStore((s) => s.toggle);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const scrolled = useScrolled();
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const displayName = profile?.display_name ?? user?.email ?? "";
   const avatarUrl = profile?.avatar_url ?? undefined;
@@ -53,169 +121,188 @@ export function ProtectedHeader() {
     .toUpperCase();
   const effective = resolveEffectiveTheme(mode);
 
+  // Transparente só no topo de páginas imersivas; o texto fica branco por
+  // cima do vídeo independentemente do tema.
+  const overlay = isImmersive(pathname) && !scrolled;
+  const navItems = isAdmin() ? [...NAV, ADMIN_ITEM] : NAV;
+  const current = navItems.find(
+    (n) => pathname === n.to || pathname.startsWith(`${n.to}/`),
+  );
+
   const handleLogout = async () => {
     await logout();
     queryClient.clear();
     navigate({ to: "/login" });
   };
 
-  const mobileNavLinks = [
-    { to: "/dashboard" as const, icon: Film, label: "Dashboard" },
-    { to: "/watchlist" as const, icon: BookMarked, label: "Minha Lista" },
-    { to: "/requests" as const, icon: ClipboardList, label: "Pedidos" },
-    { to: "/feed" as const, icon: MessageSquare, label: "Feed" },
-    ...(isAdmin()
-      ? [{ to: "/admin/requests" as const, icon: Shield, label: "Admin" }]
-      : []),
-  ];
-
   return (
-    <header className="border-b bg-card">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-6">
-          {/* Mobile hamburger */}
-          <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="sm" className="sm:hidden -ml-2">
-                <Menu className="size-5" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-72 p-0">
-              <SheetHeader className="p-6 pb-4 border-b">
-                <SheetTitle className="text-left">
-                  <img
-                    src={
-                      effective === "dark"
-                        ? "https://www.slntech.com.br/logo-light.svg"
-                        : "https://www.slntech.com.br/logo-dark.svg"
-                    }
-                    alt="CineDash"
-                    className="h-10"
-                  />
-                </SheetTitle>
-              </SheetHeader>
-              <nav className="flex flex-col p-3 gap-0.5">
-                {mobileNavLinks.map(({ to, icon: Icon, label }) => (
-                  <Link
-                    key={to}
-                    to={to}
-                    onClick={() => setSheetOpen(false)}
-                    className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors hover:bg-accent"
-                  >
-                    <Icon className="size-5" />
-                    {label}
-                  </Link>
-                ))}
-              </nav>
-              <div className="mt-auto border-t p-4">
-                <div className="flex items-center gap-3">
-                  <Avatar className="size-9">
-                    <AvatarImage src={avatarUrl} alt={displayName} />
-                    <AvatarFallback className="text-xs">
-                      {initials}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium truncate">
-                      {displayName}
-                    </p>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {user?.email}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </SheetContent>
-          </Sheet>
-
-          {/* Logo */}
-          <Link to="/dashboard" className="cursor-pointer shrink-0">
+    <>
+      <header
+        className={`fixed inset-x-0 top-0 z-50 transition-colors duration-500 ${
+          overlay
+            ? "bg-gradient-to-b from-black/75 via-black/30 to-transparent text-white"
+            : "bg-background/95 text-foreground shadow-[0_1px_0_0_var(--border)] backdrop-blur-md"
+        }`}
+      >
+        <div className="flex h-16 items-center gap-6 px-4 sm:px-[4%]">
+          <Link to="/dashboard" className="shrink-0" aria-label="Início">
             <img
-              src={
-                effective === "dark"
-                  ? "https://www.slntech.com.br/logo-light.svg"
-                  : "https://www.slntech.com.br/logo-dark.svg"
-              }
+              src={overlay || effective === "dark" ? LOGO_LIGHT : LOGO_DARK}
               alt="CineDash"
-              className="h-10 hidden sm:block"
+              className="h-8 sm:h-9"
             />
           </Link>
 
-          {/* Desktop nav */}
-          <nav className="hidden sm:flex items-center gap-1">
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/dashboard">
-                <Film className="size-4" />
-                Dashboard
+          {/* Desktop largo: links em texto, como na Netflix */}
+          <nav className="hidden lg:flex items-center gap-5 text-sm">
+            {navItems.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={`transition-colors ${
+                  current?.to === item.to
+                    ? "font-semibold"
+                    : overlay
+                      ? "text-white/75 hover:text-white/95"
+                      : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {item.label}
               </Link>
-            </Button>
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/watchlist">
-                <BookMarked className="size-4" />
-                Minha Lista
-              </Link>
-            </Button>
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/requests">
-                <ClipboardList className="size-4" />
-                Pedidos
-              </Link>
-            </Button>
-            <Button variant="ghost" size="sm" asChild>
-              <Link to="/feed">
-                <MessageSquare className="size-4" />
-                Feed
-              </Link>
-            </Button>
-            {isAdmin() && (
-              <Button variant="ghost" size="sm" asChild>
-                <Link to="/admin/requests">
-                  <Shield className="size-4" />
-                  Admin
-                </Link>
-              </Button>
-            )}
+            ))}
           </nav>
-        </div>
 
-        <div className="flex items-center gap-1">
-          <NotificationBell />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <Avatar className="size-8 cursor-pointer">
-                  <AvatarImage src={avatarUrl} alt={displayName} />
-                  <AvatarFallback className="text-xs">
-                    {initials}
-                  </AvatarFallback>
-                </Avatar>
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuItem onClick={() => navigate({ to: "/profile" })}>
-                <div>
-                  <p className="text-sm font-medium">{displayName}</p>
-                  <p className="text-xs text-muted-foreground">{user?.email}</p>
+          {/* Tablet: menu "Navegar" */}
+          <div className="hidden md:block lg:hidden">
+            <DropdownMenu>
+              <DropdownMenuTrigger className="flex items-center gap-1 text-sm font-semibold outline-none">
+                {current?.label ?? "Navegar"}
+                <ChevronDown className="size-4" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-48">
+                {navItems.map(({ to, label, icon: Icon }) => (
+                  <DropdownMenuItem key={to} onClick={() => navigate({ to })}>
+                    <Icon className="size-4" />
+                    {label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+
+          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label="Buscar"
+              onClick={() => setSearchOpen(true)}
+              className={overlay ? "hover:bg-white/15 hover:text-white" : ""}
+            >
+              <Search className="size-5" />
+            </Button>
+            <NotificationBell />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  className="flex items-center gap-1 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-label="Menu da conta"
+                >
+                  <Avatar className="size-8 rounded-md">
+                    <AvatarImage src={avatarUrl} alt={displayName} />
+                    <AvatarFallback className="rounded-md text-xs">
+                      {initials}
+                    </AvatarFallback>
+                  </Avatar>
+                  <ChevronDown className="hidden sm:block size-4 opacity-80" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <div className="px-2 py-1.5">
+                  <p className="text-sm font-medium truncate">{displayName}</p>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {user?.email}
+                  </p>
                 </div>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={toggle}>
-                {effective === "dark" ? (
-                  <Sun className="size-4" />
-                ) : (
-                  <Moon className="size-4" />
-                )}
-                {effective === "dark" ? "Tema claro" : "Tema escuro"}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleLogout}>
-                <LogOut className="size-4" />
-                Sair
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => navigate({ to: "/profile" })}>
+                  <User className="size-4" />
+                  Perfil
+                </DropdownMenuItem>
+                {/* No celular, o que não cabe na barra de abas fica aqui */}
+                {navItems
+                  .filter((n) => !MOBILE_TABS.includes(n.to))
+                  .map(({ to, label, icon: Icon }) => (
+                    <DropdownMenuItem
+                      key={to}
+                      className="md:hidden"
+                      onClick={() => navigate({ to })}
+                    >
+                      <Icon className="size-4" />
+                      {label}
+                    </DropdownMenuItem>
+                  ))}
+                <DropdownMenuItem onClick={toggle}>
+                  {effective === "dark" ? (
+                    <Sun className="size-4" />
+                  ) : (
+                    <Moon className="size-4" />
+                  )}
+                  {effective === "dark" ? "Tema claro" : "Tema escuro"}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleLogout}>
+                  <LogOut className="size-4" />
+                  Sair
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+
+      <SearchCommand open={searchOpen} onOpenChange={setSearchOpen} />
+
+      <MobileTabBar
+        items={navItems.filter((n) => MOBILE_TABS.includes(n.to))}
+        currentTo={current?.to}
+      />
+    </>
+  );
+}
+
+function MobileTabBar({
+  items,
+  currentTo,
+}: {
+  items: NavItem[];
+  currentTo?: NavTo;
+}) {
+  return (
+    <nav
+      aria-label="Navegação principal"
+      className="fixed inset-x-0 bottom-0 z-50 border-t bg-background/95 backdrop-blur-md md:hidden pb-[env(safe-area-inset-bottom)]"
+    >
+      <ul className="flex h-14 items-stretch">
+        {items.map(({ to, label, icon: Icon }) => {
+          const active = currentTo === to;
+          return (
+            <li key={to} className="flex-1">
+              <Link
+                to={to}
+                aria-current={active ? "page" : undefined}
+                className={`flex h-full flex-col items-center justify-center gap-0.5 text-[10px] transition-colors ${
+                  active
+                    ? "text-foreground font-semibold"
+                    : "text-muted-foreground"
+                }`}
+              >
+                <Icon className={`size-5 ${active ? "stroke-[2.5]" : ""}`} />
+                {label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }
