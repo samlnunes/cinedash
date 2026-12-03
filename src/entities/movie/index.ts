@@ -4,6 +4,11 @@ export { TvCard } from './ui/tv-card'
 
 export {
   getTrendingMovies,
+  getTrendingAll,
+  getTrendingTv,
+  getPopularTv,
+  getTopRatedMovies,
+  getUpcomingMovies,
   getPopularMovies,
   discoverMovies,
   searchMovies,

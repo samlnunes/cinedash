@@ -59,11 +59,39 @@ export function discoverMovies(params: DiscoverParams = {}) {
   })
 }
 
+export function getTopRatedMovies(page = 1) {
+  return tmdbFetch<PaginatedResponse<Movie>>('/movie/top_rated', {
+    page,
+    language: 'pt-BR',
+  })
+}
+
+function isoDate(d: Date) {
+  return d.toISOString().slice(0, 10)
+}
+
+/**
+ * Estreias nos cinemas do Brasil nos próximos 6 meses.
+ * Não usa /movie/upcoming porque ele inclui relançamentos (ex.: um filme de
+ * 2001 remasterizado voltando aos cinemas): aqui o primeiro lançamento
+ * mundial também precisa ser recente.
+ */
 export function getUpcomingMovies(page = 1) {
-  return tmdbFetch<PaginatedResponse<Movie>>('/movie/upcoming', {
+  const today = new Date()
+  const addMonths = (n: number) => {
+    const d = new Date(today)
+    d.setMonth(d.getMonth() + n)
+    return d
+  }
+  return tmdbFetch<PaginatedResponse<Movie>>('/discover/movie', {
     page,
     language: 'pt-BR',
     region: 'BR',
+    with_release_type: '2|3',
+    'release_date.gte': isoDate(today),
+    'release_date.lte': isoDate(addMonths(6)),
+    'primary_release_date.gte': isoDate(addMonths(-3)),
+    sort_by: 'popularity.desc',
   })
 }
 

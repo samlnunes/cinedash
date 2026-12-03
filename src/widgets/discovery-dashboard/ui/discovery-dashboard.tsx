@@ -1,16 +1,25 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   SearchX,
   BookmarkPlus,
   BookmarkMinus,
   MessageSquare,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
-import { MovieCard, MovieCardSkeleton, type Movie } from "@/entities/movie";
+import {
+  MovieCard,
+  MovieCardSkeleton,
+  discoverMovies,
+  getPopularMovies,
+  getPopularTv,
+  getTopRatedMovies,
+  getTrendingAll,
+  getTrendingMovies,
+  getTrendingTv,
+  getUpcomingMovies,
+  type Movie,
+} from "@/entities/movie";
 import {
   DiscoveryTabs,
   DiscoveryFilters,
@@ -21,8 +30,27 @@ import { useJellyfinRecent } from "@/features/jellyfin";
 import { useRecommendations } from "@/features/recommendations";
 import { RequestButton } from "@/features/requests";
 import { CreatePostModal } from "@/features/feed";
-import { posterUrl } from "@/shared/api/tmdb/client";
 import { HeroBillboard } from "./hero-billboard";
+import {
+  QueryRow,
+  StaticRow,
+  fromMovie,
+  fromTrending,
+  fromTv,
+} from "./title-rows";
+
+/** Fileiras por gênero (IDs de gênero de filme da TMDB). */
+const GENRE_ROWS = [
+  { id: 28, title: "Ação e aventura" },
+  { id: 35, title: "Comédias" },
+  { id: 27, title: "Terror" },
+  { id: 878, title: "Ficção científica" },
+  { id: 16, title: "Animação" },
+  { id: 18, title: "Dramas" },
+  { id: 10749, title: "Romances" },
+  { id: 53, title: "Suspense" },
+  { id: 99, title: "Documentários" },
+];
 
 const SKELETON_COUNT = 12;
 
@@ -65,17 +93,82 @@ export function DiscoveryDashboard() {
     <div className="space-y-6">
       {recentMovies.length > 0 && <HeroBillboard movies={recentMovies} />}
 
-      {recommendations && recommendations.length > 0 && (
-        <RecommendationsRow movies={recommendations} />
-      )}
+      {/* Fileiras no estilo Netflix */}
+      <div className="relative z-10 space-y-8 md:space-y-10">
+        <QueryRow
+          title="Top 10 filmes de hoje"
+          variant="top10"
+          queryKey={["trending-movies"]}
+          queryFn={() => getTrendingMovies()}
+          map={fromMovie}
+        />
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        {recommendations && recommendations.length > 0 && (
+          <RecommendationsRow movies={recommendations} />
+        )}
+
+        <QueryRow
+          title="Em alta hoje"
+          queryKey={["trending-all"]}
+          queryFn={() => getTrendingAll()}
+          map={fromTrending}
+        />
+        <QueryRow
+          title="Séries em alta"
+          queryKey={["trending-tv"]}
+          queryFn={() => getTrendingTv()}
+          map={fromTv}
+        />
+        <QueryRow
+          title="Filmes populares"
+          queryKey={["popular-movies"]}
+          queryFn={() => getPopularMovies()}
+          map={fromMovie}
+        />
+        <QueryRow
+          title="Aclamados pela crítica"
+          queryKey={["top-rated"]}
+          queryFn={() => getTopRatedMovies()}
+          map={fromMovie}
+        />
+        {GENRE_ROWS.slice(0, 4).map((g) => (
+          <QueryRow
+            key={g.id}
+            title={g.title}
+            queryKey={["genre", g.id]}
+            queryFn={() => discoverMovies({ genreId: g.id })}
+            map={fromMovie}
+          />
+        ))}
+        <QueryRow
+          title="Séries populares"
+          queryKey={["popular-tv"]}
+          queryFn={() => getPopularTv()}
+          map={fromTv}
+        />
+        {GENRE_ROWS.slice(4).map((g) => (
+          <QueryRow
+            key={g.id}
+            title={g.title}
+            queryKey={["genre", g.id]}
+            queryFn={() => discoverMovies({ genreId: g.id })}
+            map={fromMovie}
+          />
+        ))}
+        <QueryRow
+          title="Em breve nos cinemas"
+          queryKey={["upcoming"]}
+          queryFn={() => getUpcomingMovies()}
+          map={fromMovie}
+        />
+      </div>
+
+      {/* Explorar: busca por filtros + grade (o que antes era o topo da página) */}
+      <div className="flex flex-col gap-4 pt-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">
-            Dashboard de Descoberta
-          </h1>
+          <h2 className="text-2xl font-bold tracking-tight">Explorar</h2>
           <p className="text-muted-foreground">
-            Explore filmes em alta e populares.
+            Filtre por gênero, ano e nota.
           </p>
         </div>
         <DiscoveryTabs />
@@ -181,63 +274,6 @@ function SharePostButton({ movie }: { movie: Movie }) {
   );
 }
 
-function ScrollRow({ children }: { children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
-
-  const checkScroll = useCallback(() => {
-    const el = ref.current;
-    if (!el) return;
-    setCanScrollLeft(el.scrollLeft > 0);
-    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
-  }, []);
-
-  useEffect(() => {
-    checkScroll();
-    const el = ref.current;
-    if (!el) return;
-    el.addEventListener("scroll", checkScroll, { passive: true });
-    const ro = new ResizeObserver(checkScroll);
-    ro.observe(el);
-    return () => {
-      el.removeEventListener("scroll", checkScroll);
-      ro.disconnect();
-    };
-  }, [checkScroll]);
-
-  const scroll = (dir: "left" | "right") => {
-    ref.current?.scrollBy({
-      left: dir === "left" ? -400 : 400,
-      behavior: "smooth",
-    });
-  };
-
-  return (
-    <div className="group/scroll relative">
-      {canScrollLeft && (
-        <button
-          onClick={() => scroll("left")}
-          className="absolute left-0 top-0 bottom-8 z-10 flex w-10 items-center justify-center bg-gradient-to-r from-background to-transparent opacity-0 transition-opacity group-hover/scroll:opacity-100"
-        >
-          <ChevronLeft className="size-5" />
-        </button>
-      )}
-      <div ref={ref} className="flex gap-3 overflow-x-auto pb-2 scrollbar-none">
-        {children}
-      </div>
-      {canScrollRight && (
-        <button
-          onClick={() => scroll("right")}
-          className="absolute right-0 top-0 bottom-8 z-10 flex w-10 items-center justify-center bg-gradient-to-l from-background to-transparent opacity-0 transition-opacity group-hover/scroll:opacity-100"
-        >
-          <ChevronRight className="size-5" />
-        </button>
-      )}
-    </div>
-  );
-}
-
 function RecommendationsRow({
   movies,
 }: {
@@ -251,35 +287,22 @@ function RecommendationsRow({
   }
 
   return (
-    <div className="space-y-4">
+    <>
       {Array.from(groups.entries()).map(([basedOn, items]) => (
-        <div key={basedOn} className="space-y-2">
-          <p className="text-sm font-medium text-muted-foreground">
-            Porque você adicionou{" "}
-            <span className="text-foreground font-semibold">{basedOn}</span>
-          </p>
-          <ScrollRow>
-            {items.map((movie) => (
-              <Link
-                key={movie.id}
-                to="/movie/$movieId"
-                params={{ movieId: String(movie.id) }}
-                className="group shrink-0 w-24 sm:w-32"
-              >
-                <img
-                  src={posterUrl(movie.poster_path, "w185")}
-                  alt={movie.title}
-                  className="h-36 w-24 sm:h-48 sm:w-32 rounded-lg object-cover bg-muted transition-opacity group-hover:opacity-80"
-                />
-                <p className="mt-1.5 text-sm font-medium truncate">
-                  {movie.title}
-                </p>
-              </Link>
-            ))}
-          </ScrollRow>
-        </div>
+        <StaticRow
+          key={basedOn}
+          title={
+            <>
+              <span className="font-normal text-muted-foreground">
+                Porque você adicionou{" "}
+              </span>
+              {basedOn}
+            </>
+          }
+          items={items.map(fromMovie)}
+        />
       ))}
-    </div>
+    </>
   );
 }
 

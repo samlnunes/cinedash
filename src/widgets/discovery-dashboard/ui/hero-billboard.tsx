@@ -120,7 +120,7 @@ function useCanAutoplayTrailer() {
   const [ok, setOk] = useState(false);
   useEffect(() => {
     const mq = window.matchMedia(
-      "(min-width: 768px) and (prefers-reduced-motion: no-preference)",
+      "(prefers-reduced-motion: no-preference)",
     );
     const saveData = (navigator as any).connection?.saveData === true;
     const update = () => setOk(mq.matches && !saveData);
@@ -187,6 +187,8 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
   const [muted, setMuted] = useState(true);
   const wantSoundRef = useRef(readSoundPref());
   const soundAppliedRef = useRef(false);
+  const unmuteProbeUntilRef = useRef(0);
+  const muteButtonRef = useRef<HTMLButtonElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   const goTo = useCallback(
@@ -233,11 +235,27 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
         // Aplica a preferência de som uma vez por trailer, quando ele começa.
         if (!soundAppliedRef.current) {
           soundAppliedRef.current = true;
-          if (wantSoundRef.current && canPlayWithSound()) {
+          if (wantSoundRef.current) {
+            // Sem clique na página o navegador pode recusar o som (e o
+            // YouTube pausa o vídeo). Tenta mesmo assim — o Chrome libera em
+            // sites onde a pessoa costuma ver vídeo — e, se pausar, volta mudo.
+            if (!canPlayWithSound()) {
+              unmuteProbeUntilRef.current = Date.now() + 2000;
+            }
             ytCommand("unMute");
             setMuted(false);
           }
         }
+      }
+      if (
+        state === 2 &&
+        Date.now() < unmuteProbeUntilRef.current &&
+        inViewRef.current
+      ) {
+        unmuteProbeUntilRef.current = 0;
+        ytCommand("mute");
+        ytCommand("playVideo");
+        setMuted(true);
       }
       if (state === 0) {
         // terminou: volta para a arte e segue para o próximo
@@ -249,6 +267,25 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
   }, [trailerArmed, goTo, ytCommand]);
+
+  // Trailer mudo só porque o navegador barrou o som: liga no primeiro
+  // clique/tecla em qualquer lugar da página (menos no próprio botão de som).
+  useEffect(() => {
+    if (!trailerPlaying || !muted || !wantSoundRef.current) return;
+    const onInteract = (e: Event) => {
+      if (muteButtonRef.current?.contains(e.target as Node)) return;
+      unmuteProbeUntilRef.current = 0;
+      ytCommand("unMute");
+      setMuted(false);
+    };
+    const opts = { capture: true, once: true } as const;
+    window.addEventListener("pointerdown", onInteract, opts);
+    window.addEventListener("keydown", onInteract, opts);
+    return () => {
+      window.removeEventListener("pointerdown", onInteract, opts);
+      window.removeEventListener("keydown", onInteract, opts);
+    };
+  }, [trailerPlaying, muted, ytCommand]);
 
   const toggleMute = () => {
     const nextMuted = !muted;
@@ -389,7 +426,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
                 "*",
               )
             }
-            className={`pointer-events-none absolute left-1/2 top-1/2 h-[max(56.25vw,100%)] w-[max(100%,calc(100svh*16/9))] -translate-x-1/2 -translate-y-1/2 scale-[1.15] transition-opacity duration-700 ${
+            className={`pointer-events-none absolute left-1/2 top-1/2 h-[max(56.25vw,100%)] w-[max(100%,calc(75svh*16/9))] md:w-[max(100%,calc(100svh*16/9))] -translate-x-1/2 -translate-y-1/2 scale-[1.15] transition-opacity duration-700 ${
               trailerPlaying ? "opacity-100" : "opacity-0"
             }`}
           />
@@ -405,7 +442,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
         className={`absolute inset-x-0 bottom-[12%] md:bottom-[18%] z-10 ${fadeWhenIdle} ${idle ? "pointer-events-none" : ""}`}
       >
         <div className="px-4 sm:px-[4%]">
-          <div className="max-w-[min(90vw,40rem)]">
+          <div className="max-w-[min(calc(100vw-5rem),40rem)]">
             <HeroLogo
               key={movie.tmdb_id}
               loading={query?.isLoading ?? true}
@@ -478,9 +515,10 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
       {trailerPlaying && (
         <button
           type="button"
+          ref={muteButtonRef}
           onClick={toggleMute}
           aria-label={muted ? "Ativar som do trailer" : "Desativar som do trailer"}
-          className="absolute right-[4%] bottom-[18%] z-20 hidden md:flex size-11 items-center justify-center rounded-full border border-white/60 bg-black/30 text-white backdrop-blur-sm transition hover:bg-white/20"
+          className="absolute right-4 bottom-[12%] sm:right-[4%] md:bottom-[18%] z-20 flex size-10 md:size-11 items-center justify-center rounded-full border border-white/60 bg-black/30 text-white backdrop-blur-sm transition hover:bg-white/20"
         >
           {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
         </button>

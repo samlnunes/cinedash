@@ -46,7 +46,7 @@ export async function tmdbFetch<T>(
 
 export function posterUrl(
   path: string | null,
-  size: 'w185' | 'w342' | 'w500' | 'original' = 'w342',
+  size: 'w185' | 'w342' | 'w500' | 'w780' | 'original' = 'w342',
 ): string {
   if (!path) return 'https://placehold.co/342x480?text=Sem%20imagem'
   return `${IMAGE_BASE}/${size}${path}`
