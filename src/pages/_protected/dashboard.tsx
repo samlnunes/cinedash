@@ -1,10 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { DiscoveryDashboard } from '@/widgets/discovery-dashboard'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
+// Endereço antigo do início: mantém links e favoritos funcionando.
 export const Route = createFileRoute('/_protected/dashboard')({
-  component: DashboardPage,
+  beforeLoad: () => {
+    throw redirect({ to: '/', replace: true })
+  },
 })
-
-function DashboardPage() {
-  return <DiscoveryDashboard />
-}

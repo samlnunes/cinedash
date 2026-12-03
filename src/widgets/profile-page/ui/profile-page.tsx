@@ -306,7 +306,12 @@ export function ProfilePage() {
         <Section title="Suas publicações" to="/feed" empty={!posts?.length} emptyText="Você ainda não publicou nada.">
           <ul className="divide-y">
             {posts?.map((p) => (
-              <li key={p.id} className="flex gap-4 py-3">
+              <li key={p.id}>
+                <Link
+                  to="/post/$postId"
+                  params={{ postId: p.id }}
+                  className="-mx-2 flex gap-4 rounded-md px-2 py-3 transition-colors hover:bg-muted/50"
+                >
                 <img
                   src={posterUrl(p.poster_path, "w185")}
                   alt=""
@@ -328,6 +333,7 @@ export function ProfilePage() {
                     {new Date(p.created_at).toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" })}
                   </p>
                 </div>
+                </Link>
               </li>
             ))}
           </ul>

@@ -11,7 +11,7 @@
 import { Route as rootRouteImport } from './pages/__root'
 import { Route as LoginRouteImport } from './pages/login'
 import { Route as ProtectedRouteImport } from './pages/_protected'
-import { Route as IndexRouteImport } from './pages/index'
+import { Route as ProtectedIndexRouteImport } from './pages/_protected/index'
 import { Route as ShareTokenRouteImport } from './pages/share.$token'
 import { Route as ProtectedWatchlistRouteImport } from './pages/_protected/watchlist'
 import { Route as ProtectedUpcomingRouteImport } from './pages/_protected/upcoming'
@@ -22,6 +22,7 @@ import { Route as ProtectedFeedRouteImport } from './pages/_protected/feed'
 import { Route as ProtectedExploreRouteImport } from './pages/_protected/explore'
 import { Route as ProtectedDashboardRouteImport } from './pages/_protected/dashboard'
 import { Route as ProtectedTvTvIdRouteImport } from './pages/_protected/tv.$tvId'
+import { Route as ProtectedPostPostIdRouteImport } from './pages/_protected/post.$postId'
 import { Route as ProtectedMovieMovieIdRouteImport } from './pages/_protected/movie.$movieId'
 import { Route as ProtectedAdminRequestsRouteImport } from './pages/_protected/admin.requests'
 
@@ -34,10 +35,10 @@ const ProtectedRoute = ProtectedRouteImport.update({
   id: '/_protected',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
+const ProtectedIndexRoute = ProtectedIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => ProtectedRoute,
 } as any)
 const ShareTokenRoute = ShareTokenRouteImport.update({
   id: '/share/$token',
@@ -89,6 +90,11 @@ const ProtectedTvTvIdRoute = ProtectedTvTvIdRouteImport.update({
   path: '/tv/$tvId',
   getParentRoute: () => ProtectedRoute,
 } as any)
+const ProtectedPostPostIdRoute = ProtectedPostPostIdRouteImport.update({
+  id: '/post/$postId',
+  path: '/post/$postId',
+  getParentRoute: () => ProtectedRoute,
+} as any)
 const ProtectedMovieMovieIdRoute = ProtectedMovieMovieIdRouteImport.update({
   id: '/movie/$movieId',
   path: '/movie/$movieId',
@@ -101,7 +107,7 @@ const ProtectedAdminRequestsRoute = ProtectedAdminRequestsRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof ProtectedIndexRoute
   '/login': typeof LoginRoute
   '/dashboard': typeof ProtectedDashboardRoute
   '/explore': typeof ProtectedExploreRoute
@@ -114,10 +120,10 @@ export interface FileRoutesByFullPath {
   '/share/$token': typeof ShareTokenRoute
   '/admin/requests': typeof ProtectedAdminRequestsRoute
   '/movie/$movieId': typeof ProtectedMovieMovieIdRoute
+  '/post/$postId': typeof ProtectedPostPostIdRoute
   '/tv/$tvId': typeof ProtectedTvTvIdRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/dashboard': typeof ProtectedDashboardRoute
   '/explore': typeof ProtectedExploreRoute
@@ -128,13 +134,14 @@ export interface FileRoutesByTo {
   '/upcoming': typeof ProtectedUpcomingRoute
   '/watchlist': typeof ProtectedWatchlistRoute
   '/share/$token': typeof ShareTokenRoute
+  '/': typeof ProtectedIndexRoute
   '/admin/requests': typeof ProtectedAdminRequestsRoute
   '/movie/$movieId': typeof ProtectedMovieMovieIdRoute
+  '/post/$postId': typeof ProtectedPostPostIdRoute
   '/tv/$tvId': typeof ProtectedTvTvIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
   '/_protected': typeof ProtectedRouteWithChildren
   '/login': typeof LoginRoute
   '/_protected/dashboard': typeof ProtectedDashboardRoute
@@ -146,8 +153,10 @@ export interface FileRoutesById {
   '/_protected/upcoming': typeof ProtectedUpcomingRoute
   '/_protected/watchlist': typeof ProtectedWatchlistRoute
   '/share/$token': typeof ShareTokenRoute
+  '/_protected/': typeof ProtectedIndexRoute
   '/_protected/admin/requests': typeof ProtectedAdminRequestsRoute
   '/_protected/movie/$movieId': typeof ProtectedMovieMovieIdRoute
+  '/_protected/post/$postId': typeof ProtectedPostPostIdRoute
   '/_protected/tv/$tvId': typeof ProtectedTvTvIdRoute
 }
 export interface FileRouteTypes {
@@ -166,10 +175,10 @@ export interface FileRouteTypes {
     | '/share/$token'
     | '/admin/requests'
     | '/movie/$movieId'
+    | '/post/$postId'
     | '/tv/$tvId'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
     | '/login'
     | '/dashboard'
     | '/explore'
@@ -180,12 +189,13 @@ export interface FileRouteTypes {
     | '/upcoming'
     | '/watchlist'
     | '/share/$token'
+    | '/'
     | '/admin/requests'
     | '/movie/$movieId'
+    | '/post/$postId'
     | '/tv/$tvId'
   id:
     | '__root__'
-    | '/'
     | '/_protected'
     | '/login'
     | '/_protected/dashboard'
@@ -197,13 +207,14 @@ export interface FileRouteTypes {
     | '/_protected/upcoming'
     | '/_protected/watchlist'
     | '/share/$token'
+    | '/_protected/'
     | '/_protected/admin/requests'
     | '/_protected/movie/$movieId'
+    | '/_protected/post/$postId'
     | '/_protected/tv/$tvId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
   ProtectedRoute: typeof ProtectedRouteWithChildren
   LoginRoute: typeof LoginRoute
   ShareTokenRoute: typeof ShareTokenRoute
@@ -225,12 +236,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
+    '/_protected/': {
+      id: '/_protected/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof ProtectedIndexRouteImport
+      parentRoute: typeof ProtectedRoute
     }
     '/share/$token': {
       id: '/share/$token'
@@ -302,6 +313,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedTvTvIdRouteImport
       parentRoute: typeof ProtectedRoute
     }
+    '/_protected/post/$postId': {
+      id: '/_protected/post/$postId'
+      path: '/post/$postId'
+      fullPath: '/post/$postId'
+      preLoaderRoute: typeof ProtectedPostPostIdRouteImport
+      parentRoute: typeof ProtectedRoute
+    }
     '/_protected/movie/$movieId': {
       id: '/_protected/movie/$movieId'
       path: '/movie/$movieId'
@@ -328,8 +346,10 @@ interface ProtectedRouteChildren {
   ProtectedSeriesRoute: typeof ProtectedSeriesRoute
   ProtectedUpcomingRoute: typeof ProtectedUpcomingRoute
   ProtectedWatchlistRoute: typeof ProtectedWatchlistRoute
+  ProtectedIndexRoute: typeof ProtectedIndexRoute
   ProtectedAdminRequestsRoute: typeof ProtectedAdminRequestsRoute
   ProtectedMovieMovieIdRoute: typeof ProtectedMovieMovieIdRoute
+  ProtectedPostPostIdRoute: typeof ProtectedPostPostIdRoute
   ProtectedTvTvIdRoute: typeof ProtectedTvTvIdRoute
 }
 
@@ -342,8 +362,10 @@ const ProtectedRouteChildren: ProtectedRouteChildren = {
   ProtectedSeriesRoute: ProtectedSeriesRoute,
   ProtectedUpcomingRoute: ProtectedUpcomingRoute,
   ProtectedWatchlistRoute: ProtectedWatchlistRoute,
+  ProtectedIndexRoute: ProtectedIndexRoute,
   ProtectedAdminRequestsRoute: ProtectedAdminRequestsRoute,
   ProtectedMovieMovieIdRoute: ProtectedMovieMovieIdRoute,
+  ProtectedPostPostIdRoute: ProtectedPostPostIdRoute,
   ProtectedTvTvIdRoute: ProtectedTvTvIdRoute,
 }
 
@@ -352,7 +374,6 @@ const ProtectedRouteWithChildren = ProtectedRoute._addFileChildren(
 )
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
   ProtectedRoute: ProtectedRouteWithChildren,
   LoginRoute: LoginRoute,
   ShareTokenRoute: ShareTokenRoute,

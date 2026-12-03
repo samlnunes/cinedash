@@ -37,14 +37,14 @@ const LOGO_DARK = "https://www.slntech.com.br/logo-dark.svg";
 /** Páginas cujo topo é trailer/arte de ponta a ponta: header começa transparente. */
 function isImmersive(pathname: string) {
   return (
-    pathname === "/dashboard" ||
+    pathname === "/" ||
     pathname.startsWith("/movie/") ||
     pathname.startsWith("/tv/")
   );
 }
 
 type NavTo =
-  | "/dashboard"
+  | "/"
   | "/explore"
   | "/upcoming"
   | "/watchlist"
@@ -59,7 +59,7 @@ interface NavItem {
 }
 
 const NAV: NavItem[] = [
-  { to: "/dashboard", label: "Início", icon: Home },
+  { to: "/", label: "Início", icon: Home },
   { to: "/explore", label: "Explorar", icon: Compass },
   { to: "/upcoming", label: "Em breve", icon: CalendarClock },
   { to: "/watchlist", label: "Minha lista", icon: BookMarked },
@@ -75,7 +75,7 @@ const ADMIN_ITEM: NavItem = {
 
 /** Abas da barra inferior no celular (as demais ficam no menu do avatar). */
 const MOBILE_TABS: NavTo[] = [
-  "/dashboard",
+  "/",
   "/upcoming",
   "/watchlist",
   "/requests",
@@ -145,7 +145,7 @@ export function ProtectedHeader() {
         }`}
       >
         <div className="flex h-16 items-center gap-6 px-4 sm:px-[4%]">
-          <Link to="/dashboard" className="shrink-0" aria-label="Início">
+          <Link to="/" className="shrink-0" aria-label="Início">
             <img
               src={overlay || effective === "dark" ? LOGO_LIGHT : LOGO_DARK}
               alt="CineDash"

@@ -39,6 +39,10 @@ function ytSrc(key: string, extra: Record<string, string>) {
     modestbranding: '1',
     iv_load_policy: '3',
     enablejsapi: '1',
+    // trailer em inglês: legenda em português quando o YouTube tiver
+    cc_load_policy: '1',
+    cc_lang_pref: 'pt',
+    hl: 'pt-BR',
     origin: typeof window !== 'undefined' ? window.location.origin : '',
     ...extra,
   })

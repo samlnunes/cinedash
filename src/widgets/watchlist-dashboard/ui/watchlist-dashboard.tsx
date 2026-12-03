@@ -74,7 +74,7 @@ export function WatchlistDashboard() {
             </p>
           </div>
           <Button asChild size="lg" className="mt-2">
-            <Link to="/dashboard">
+            <Link to="/">
               <Compass className="size-4" />
               Descobrir títulos
             </Link>

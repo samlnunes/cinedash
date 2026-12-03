@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Check, Plus, Star } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Movie, PaginatedResponse, TvShow } from "@/entities/movie";
-import { useIsInWatchlist, useToggleWatchlist } from "@/features/watchlist";
 import { posterUrl } from "@/shared/api/tmdb/client";
+import { CardLogo, detailLink, useHoverPreview } from "./title-preview";
 
 /** Item de fileira normalizado (filme ou série). */
 export interface RowItem {
@@ -234,74 +234,34 @@ function RowStrip({ items }: { items: RowItem[] }) {
 const CARD_WIDTH =
   "w-[44vw] sm:w-[30vw] md:w-[29vw] lg:w-[22.5vw] xl:w-[18vw] max-w-[420px]";
 
-function detailLink(item: RowItem) {
-  return item.kind === "movie"
-    ? ({ to: "/movie/$movieId", params: { movieId: String(item.id) } } as const)
-    : ({ to: "/tv/$tvId", params: { tvId: String(item.id) } } as const);
-}
-
 function LandscapeCard({ item }: { item: RowItem }) {
-  // Tudo acontece dentro do card: nada escapa do trilho (que corta no overflow)
-  // e nada cobre o título da fileira.
+  // No desktop, parar o mouse em cima abre a prévia ampliada (portal).
+  const { anchorRef, onEnter, onLeave, preview } = useHoverPreview(item);
   return (
-    <div className={`group/card relative shrink-0 snap-start ${CARD_WIDTH}`}>
+    <div
+      ref={anchorRef}
+      onMouseEnter={onEnter}
+      onMouseLeave={onLeave}
+      className={`group/card relative shrink-0 snap-start ${CARD_WIDTH}`}
+    >
       <Link
         {...detailLink(item)}
-        className="relative block aspect-video overflow-hidden rounded-md bg-muted shadow-sm outline-none ring-0 ring-white/0 transition-[box-shadow,transform] duration-300 ease-out hover:shadow-[0_10px_30px_-8px_rgba(0,0,0,0.8)] hover:ring-2 hover:ring-white/70 focus-visible:ring-2 focus-visible:ring-white/70"
+        aria-label={item.title}
+        className="relative block aspect-video overflow-hidden rounded-md bg-muted shadow-sm outline-none ring-0 ring-white/0 transition-[box-shadow] duration-300 focus-visible:ring-2 focus-visible:ring-white/70"
       >
         <img
           src={posterUrl(item.backdrop, "w780")}
-          alt={item.title}
+          alt=""
           loading="lazy"
-          className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover/card:scale-[1.06]"
+          className="absolute inset-0 h-full w-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent transition-opacity duration-300 group-hover/card:from-black/95 group-hover/card:via-black/50" />
-        <div className="absolute inset-x-0 bottom-0 px-3 pb-2.5 transition-transform duration-300 ease-out md:group-hover/card:-translate-y-0.5">
-          <p className="line-clamp-2 text-sm font-semibold leading-tight text-white drop-shadow sm:text-base lg:text-lg">
-            {item.title}
-          </p>
-          {/* Detalhes que surgem no hover (desktop), dentro do próprio card */}
-          <div className="hidden md:grid grid-rows-[0fr] opacity-0 transition-all duration-300 ease-out group-hover/card:grid-rows-[1fr] group-hover/card:opacity-100 group-focus-within/card:grid-rows-[1fr] group-focus-within/card:opacity-100">
-            <div className="overflow-hidden">
-              <div className="flex items-center gap-2 pt-1.5 text-xs text-white/75">
-                {item.rating > 0 && (
-                  <span className="inline-flex items-center gap-0.5 font-medium text-white">
-                    <Star className="size-3 fill-yellow-400 text-yellow-400" />
-                    {item.rating.toFixed(1)}
-                  </span>
-                )}
-                {item.year && <span>{item.year}</span>}
-                <span className="rounded border border-white/30 px-1 text-[10px] uppercase leading-4">
-                  {item.kind === "movie" ? "Filme" : "Série"}
-                </span>
-              </div>
-            </div>
-          </div>
+        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+        <div className="absolute inset-0 flex items-end p-3">
+          <CardLogo item={item} />
         </div>
       </Link>
-      {item.movie && (
-        <div className="absolute right-2 top-2 hidden scale-90 opacity-0 transition-all duration-300 ease-out group-hover/card:scale-100 group-hover/card:opacity-100 group-focus-within/card:opacity-100 md:block">
-          <WatchlistButton movie={item.movie} />
-        </div>
-      )}
+      {preview}
     </div>
-  );
-}
-
-function WatchlistButton({ movie }: { movie: Movie }) {
-  const { toggle, isPending } = useToggleWatchlist();
-  const inList = useIsInWatchlist(movie.id);
-  return (
-    <button
-      type="button"
-      disabled={isPending}
-      onClick={() => toggle(movie)}
-      aria-label={inList ? "Remover da minha lista" : "Adicionar à minha lista"}
-      title={inList ? "Remover da minha lista" : "Adicionar à minha lista"}
-      className="flex size-7 items-center justify-center rounded-full border border-white/50 bg-black/60 text-white backdrop-blur-sm transition hover:border-white hover:bg-black/80 disabled:opacity-50"
-    >
-      {inList ? <Check className="size-3.5" /> : <Plus className="size-3.5" />}
-    </button>
   );
 }
 
@@ -309,27 +269,100 @@ function Top10Strip({ items }: { items: RowItem[] }) {
   return (
     <Rail>
       {items.map((item, i) => (
-        <Link
-          key={item.key}
-          {...detailLink(item)}
-          aria-label={`${i + 1}º: ${item.title}`}
-          className="group/top relative flex shrink-0 snap-start items-end outline-none w-[52vw] sm:w-[36vw] md:w-[27vw] lg:w-[21vw] xl:w-[17vw] max-w-[320px]"
-        >
-          <span
-            aria-hidden
-            className="pointer-events-none select-none text-[34vw] sm:text-[22vw] md:text-[16vw] lg:text-[12vw] xl:text-[10vw] min-[1920px]:text-[190px] font-black leading-[0.75] tracking-tighter text-background [-webkit-text-stroke:2px_var(--muted-foreground)]"
-          >
-            {i + 1}
-          </span>
-          <img
-            src={posterUrl(item.poster, "w342")}
-            alt={item.title}
-            loading="lazy"
-            className="relative -ml-[6%] aspect-[2/3] w-[52%] rounded-md object-cover shadow-lg transition-transform duration-300 group-hover/top:scale-[1.03] group-focus-visible/top:ring-2 group-focus-visible/top:ring-ring"
-          />
-        </Link>
+        <Top10Card key={item.key} item={item} rank={i + 1} />
       ))}
     </Rail>
+  );
+}
+
+/** Altura do dígito (topo ao baseline) em relação ao font-size, medida na fonte real. */
+function useDigitMetrics() {
+  const [m, setM] = useState({ ascent: 0.72, widths: {} as Record<string, number> });
+  useEffect(() => {
+    let alive = true;
+    const measure = () => {
+      const ctx = document.createElement("canvas").getContext("2d");
+      if (!ctx) return;
+      ctx.font = '900 100px "Manrope", sans-serif';
+      const ascent = ctx.measureText("0123456789").actualBoundingBoxAscent / 100;
+      const widths: Record<string, number> = {};
+      for (let n = 1; n <= 10; n++) widths[n] = ctx.measureText(String(n)).width / 100;
+      if (alive && ascent > 0) setM({ ascent, widths });
+    };
+    measure();
+    document.fonts?.ready.then(measure);
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return m;
+}
+
+/** Número do ranking com exatamente a altura do pôster (desenhado em SVG). */
+function RankNumber({ rank }: { rank: number }) {
+  const { ascent, widths } = useDigitMetrics();
+  // viewBox com 100 de altura = altura do dígito; fonte escalada para isso.
+  const fontSize = 100 / ascent;
+  const tracking = -fontSize * 0.06;
+  const chars = String(rank).length;
+  const width = (widths[rank] ?? 0.6 * chars) * fontSize + tracking * (chars - 1) + 6;
+  return (
+    <svg
+      aria-hidden
+      viewBox={`0 -2 ${width} 104`}
+      // altura do pôster (1,5 × largura); largura proporcional ao número
+      style={{
+        height: "calc(var(--pw) * 1.5)",
+        width: `calc(var(--pw) * 1.5 * ${width / 104})`,
+        // o pôster cobre ~30% da direita do número (ele "se esconde" atrás)
+        marginRight: `calc(var(--pw) * 1.5 * ${(width / 104) * -0.3})`,
+      }}
+      className="pointer-events-none shrink-0 select-none overflow-visible"
+    >
+      <text
+        x={3}
+        y={100}
+        fontSize={fontSize}
+        fontWeight={900}
+        fontFamily='"Manrope", sans-serif'
+        letterSpacing={tracking}
+        className="fill-background stroke-muted-foreground"
+        strokeWidth={2.5}
+        paintOrder="stroke"
+      >
+        {rank}
+      </text>
+    </svg>
+  );
+}
+
+function Top10Card({ item, rank }: { item: RowItem; rank: number }) {
+  const { anchorRef, onEnter, onLeave, preview } = useHoverPreview(item);
+  return (
+    <div
+      ref={anchorRef}
+      onMouseEnter={onEnter}
+      onMouseLeave={onLeave}
+      // --pw = largura do pôster; o card tem a largura do número + pôster
+      className="relative shrink-0 snap-start [--pw:min(27vw,166px)] sm:[--pw:min(18.7vw,166px)] md:[--pw:min(14vw,166px)] lg:[--pw:min(10.9vw,166px)] xl:[--pw:min(8.8vw,166px)]"
+    >
+      <Link
+        {...detailLink(item)}
+        aria-label={`${rank}º: ${item.title}`}
+        className="group/top flex items-end outline-none"
+      >
+        <RankNumber rank={rank} />
+        {/* Pôster encostado no número, cobrindo um pouco dele (como na Netflix) */}
+        <img
+          src={posterUrl(item.poster, "w342")}
+          alt=""
+          loading="lazy"
+          style={{ width: "var(--pw)" }}
+          className="relative aspect-[2/3] shrink-0 rounded-md object-cover shadow-lg group-focus-visible/top:ring-2 group-focus-visible/top:ring-ring"
+        />
+      </Link>
+      {preview}
+    </div>
   );
 }
 

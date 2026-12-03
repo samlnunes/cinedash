@@ -28,6 +28,23 @@ export function useFeed() {
   })
 }
 
+/** Uma publicação só (página /post/$postId). */
+export function usePost(postId: string) {
+  return useQuery({
+    queryKey: ['feed', 'post', postId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('posts')
+        .select('*, profiles(display_name, avatar_url)')
+        .eq('id', postId)
+        .maybeSingle()
+      if (error) throw error
+      return data
+    },
+    staleTime: 1000 * 30,
+  })
+}
+
 export function useCreatePost() {
   const queryClient = useQueryClient()
   const userId = useAuthStore((s) => s.user?.id)

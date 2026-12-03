@@ -10,14 +10,19 @@ export const VIDEO_LANGUAGE_PARAMS = {
   include_video_language: 'pt-BR,pt,en,null',
 } as const
 
-// Menor = melhor. Dublado BR > legendado BR > Portugal > inglês > outros.
+// Menor = melhor. Português sem dublagem primeiro: legendado BR > legendado
+// Portugal > BR sem rótulo > Portugal sem rótulo > original (inglês) > dublado.
+// Versões com audiodescrição/acessibilidade ficam por último.
 function languageRank(v: MovieVideo): number {
-  if (v.iso_639_1 === 'pt' && v.iso_3166_1 === 'BR') {
-    return /dublad/i.test(v.name) ? 0 : 1
-  }
-  if (v.iso_639_1 === 'pt') return 2
-  if (v.iso_639_1 === 'en' || !v.iso_639_1) return 3
-  return 4
+  const name = v.name ?? ''
+  const accessible = /acessibilidade|audiodescri|libras/i.test(name) ? 10 : 0
+  const pt = v.iso_639_1 === 'pt'
+  const br = v.iso_3166_1 === 'BR'
+  if (pt && /dublad/i.test(name)) return 6 + accessible
+  if (pt && /legendad/i.test(name)) return (br ? 0 : 1) + accessible
+  if (pt) return (br ? 2 : 3) + accessible
+  if (v.iso_639_1 === 'en' || !v.iso_639_1) return 4 + accessible
+  return 5 + accessible
 }
 
 function typeRank(v: MovieVideo): number {
@@ -25,7 +30,7 @@ function typeRank(v: MovieVideo): number {
 }
 
 /**
- * Escolhe o melhor trailer do YouTube, priorizando português do Brasil.
+ * Escolhe o melhor trailer do YouTube, priorizando o áudio original (legendado).
  * Só trailers e teasers entram na preferência de idioma; se não houver
  * nenhum, usa o primeiro vídeo do YouTube.
  */

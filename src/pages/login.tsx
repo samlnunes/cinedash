@@ -5,7 +5,7 @@ export const Route = createFileRoute('/login')({
   beforeLoad: () => {
     const { isAuthenticated } = useAuthStore.getState()
     if (isAuthenticated()) {
-      throw redirect({ to: '/dashboard' })
+      throw redirect({ to: '/' })
     }
   },
   component: LoginPage,

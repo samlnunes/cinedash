@@ -59,15 +59,25 @@ describe('selectTrailer — idioma', () => {
   const leg = makeVideo({ id: 'leg', key: 'leg', name: 'Trailer Oficial Legendado', official: true, iso_639_1: 'pt', iso_3166_1: 'BR' })
   const dub = makeVideo({ id: 'dub', key: 'dub', name: 'Trailer Oficial Dublado', official: true, iso_639_1: 'pt', iso_3166_1: 'BR' })
 
-  it('prefere dublado BR, depois legendado BR, depois Portugal, depois inglês', () => {
-    expect(selectTrailer([en, ptPT, leg, dub])).toBe(dub)
-    expect(selectTrailer([en, ptPT, leg])).toBe(leg)
-    expect(selectTrailer([en, ptPT])).toBe(ptPT)
+  it('prefere legendado BR > legendado PT > BR sem rótulo > Portugal > inglês > dublado', () => {
+    const legPT = makeVideo({ id: 'lpt', key: 'lpt', name: 'Trailer Oficial Legendado', official: true, iso_639_1: 'pt', iso_3166_1: 'PT' })
+    const br = makeVideo({ id: 'br', key: 'br', name: 'Trailer Oficial', official: true, iso_639_1: 'pt', iso_3166_1: 'BR' })
+    expect(selectTrailer([en, ptPT, br, legPT, leg, dub])).toBe(leg)
+    expect(selectTrailer([en, ptPT, br, legPT, dub])).toBe(legPT)
+    expect(selectTrailer([en, ptPT, br, dub])).toBe(br)
+    expect(selectTrailer([en, ptPT, dub])).toBe(ptPT)
+    expect(selectTrailer([dub, en])).toBe(en)
   })
 
   it('teaser BR vence trailer em inglês', () => {
     const teaserBR = makeVideo({ id: 't', key: 't', type: 'Teaser', iso_639_1: 'pt', iso_3166_1: 'BR' })
     expect(selectTrailer([en, teaserBR])).toBe(teaserBR)
+  })
+
+  it('versão com acessibilidade só entra sem alternativa', () => {
+    const acc = makeVideo({ id: 'acc', key: 'acc', name: 'Trailer oficial com acessibilidade', official: true, iso_639_1: 'pt', iso_3166_1: 'BR' })
+    expect(selectTrailer([acc, dub])).toBe(dub)
+    expect(selectTrailer([acc])).toBe(acc)
   })
 
   it('bastidores em português não vencem trailer em inglês', () => {

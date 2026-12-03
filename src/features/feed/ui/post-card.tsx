@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { EyeOff, Heart, MessageCircle, Star, Trash2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
@@ -40,6 +40,8 @@ interface PostCardProps {
     created_at: string;
     profiles: { display_name: string; avatar_url: string | null } | null;
   };
+  /** Abre já com os comentários visíveis (página da publicação). */
+  defaultShowComments?: boolean;
 }
 
 function formatRelative(dateStr: string): string {
@@ -67,8 +69,8 @@ function formatFullDate(dateStr: string): string {
   });
 }
 
-export function PostCard({ post }: PostCardProps) {
-  const [showComments, setShowComments] = useState(false);
+export function PostCard({ post, defaultShowComments = false }: PostCardProps) {
+  const [showComments, setShowComments] = useState(defaultShowComments);
   const [spoilerRevealed, setSpoilerRevealed] = useState(false);
   const hasSpoiler = post.spoiler && !spoilerRevealed;
   const { data: comments } = useComments(post.id);
@@ -130,13 +132,16 @@ export function PostCard({ post }: PostCardProps) {
                 {post.rating != null && post.rating > 0 ? "avaliou" : "comentou"}
               </span>
               <span className="text-muted-foreground"> · </span>
-              <time
-                dateTime={post.created_at}
-                title={formatFullDate(post.created_at)}
-                className="text-muted-foreground"
+              {/* Como no Twitter: a data leva para a página da publicação */}
+              <Link
+                to="/post/$postId"
+                params={{ postId: post.id }}
+                className="text-muted-foreground hover:underline"
               >
-                {formatRelative(post.created_at)}
-              </time>
+                <time dateTime={post.created_at} title={formatFullDate(post.created_at)}>
+                  {formatRelative(post.created_at)}
+                </time>
+              </Link>
             </p>
             {isOwner && (
               <Button

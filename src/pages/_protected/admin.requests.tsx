@@ -6,7 +6,7 @@ export const Route = createFileRoute('/_protected/admin/requests')({
   beforeLoad: () => {
     const { isAdmin } = useAuthStore.getState()
     if (!isAdmin()) {
-      throw redirect({ to: '/dashboard' })
+      throw redirect({ to: '/' })
     }
   },
   component: AdminRequestsPage,

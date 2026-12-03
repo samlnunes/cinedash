@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { AgeRatingBadge } from "@/shared/ui/age-rating";
+import { PREVIEW_EVENT } from "./title-preview";
 import { canPlayWithSound, readSoundPref, writeSoundPref } from "@/shared/lib/sound-pref";
 import type { RecentJellyfinMovie } from "@/features/jellyfin";
 import { selectTrailer, VIDEO_LANGUAGE_PARAMS } from "@/entities/movie";
@@ -216,6 +217,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
       if (typeof msg?.info?.muted === "boolean") setMuted(msg.info.muted);
       if (state === 1) {
         setTrailerPlaying(true);
+
         // começou a tocar com o topo fora da tela ou a aba escondida: pausa até voltar
         if (!inViewRef.current || document.hidden) ytCommand("pauseVideo");
         // Aplica a preferência de som uma vez por trailer, quando ele começa.
@@ -290,10 +292,19 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
     return () => document.removeEventListener("visibilitychange", update);
   }, []);
 
+  // Prévia de um card aberta (ela tem o próprio trailer): o topo pausa.
+  const [previewOpen, setPreviewOpen] = useState(false);
+  useEffect(() => {
+    const onPreview = (e: Event) =>
+      setPreviewOpen((e as CustomEvent<{ open: boolean }>).detail.open);
+    window.addEventListener(PREVIEW_EVENT, onPreview);
+    return () => window.removeEventListener(PREVIEW_EVENT, onPreview);
+  }, []);
+
   useEffect(() => {
     if (!trailerArmed) return;
-    ytCommand(inView && pageVisible ? "playVideo" : "pauseVideo");
-  }, [inView, pageVisible, trailerArmed, ytCommand]);
+    ytCommand(inView && pageVisible && !previewOpen ? "playVideo" : "pauseVideo");
+  }, [inView, pageVisible, previewOpen, trailerArmed, ytCommand]);
 
   // Como na Netflix: com o trailer rodando, a sinopse some depois de um
   // tempo sem mexer o mouse e volta quando ele se mexe.
@@ -353,6 +364,10 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
     iv_load_policy: "3",
     disablekb: "1",
     enablejsapi: "1",
+    // trailer em inglês: legenda em português quando o YouTube tiver
+    cc_load_policy: "1",
+    cc_lang_pref: "pt",
+    hl: "pt-BR",
     origin: typeof window !== "undefined" ? window.location.origin : "",
   });
 

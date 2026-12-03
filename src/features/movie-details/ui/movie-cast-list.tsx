@@ -23,7 +23,7 @@ export function MovieCastList({ cast, defaultLimit = 12 }: MovieCastListProps) {
   const showingAll = limit >= cast.length
 
   return (
-    <div className="flex snap-x snap-proximity gap-4 overflow-x-auto pb-2 scrollbar-none md:gap-5">
+    <div className="-mx-4 flex snap-x snap-proximity scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 scrollbar-none sm:-mx-[4vw] sm:scroll-px-[4vw] sm:px-[4vw] md:gap-5">
       {cast.slice(0, limit).map((member) => (
         <div
           key={member.id}
