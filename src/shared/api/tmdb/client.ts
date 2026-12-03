@@ -1,3 +1,5 @@
+import { tmdbLanguageParams } from '@/shared/lib/content-language'
+
 const BASE_URL = import.meta.env.VITE_TMDB_API_URL
 const IMAGE_BASE = import.meta.env.VITE_TMDB_IMAGE_BASE
 const API_TOKEN = import.meta.env.VITE_TMDB_API_TOKEN
@@ -19,6 +21,12 @@ export async function tmdbFetch<T>(
   const url = new URL(`${BASE_URL}${path}`)
 
   if (params) {
+    // Quem pede idioma recebe o idioma de conteúdo escolhido pela pessoa.
+    const lang = tmdbLanguageParams()
+    params = { ...params }
+    for (const k of ['language', 'include_image_language', 'include_video_language'] as const) {
+      if (k in params) params[k] = lang[k]
+    }
     for (const [key, value] of Object.entries(params)) {
       if (value !== undefined && value !== '') {
         url.searchParams.set(key, String(value))

@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { useDiscoveryStore } from '../model/discovery.store'
+import { t } from '@/shared/i18n'
 
 interface DiscoveryPaginationProps {
   totalPages: number
@@ -24,7 +25,7 @@ export function DiscoveryPagination({
         onClick={() => setPage(page - 1)}
       >
         <ChevronLeft className="size-4" />
-        Anterior
+        {t('Anterior')}
       </Button>
 
       <span className="min-w-[5rem] text-center text-sm text-muted-foreground">
@@ -37,7 +38,7 @@ export function DiscoveryPagination({
         disabled={page >= safeTotal}
         onClick={() => setPage(page + 1)}
       >
-        Próxima
+        {t('Próxima')}
         <ChevronRight className="size-4" />
       </Button>
     </div>

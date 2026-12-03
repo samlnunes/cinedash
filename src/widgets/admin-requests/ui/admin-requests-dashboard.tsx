@@ -1,212 +1,173 @@
-import { useState } from "react";
+import { t } from "@/shared/i18n";
+import { useMemo, useState } from "react";
+import { Search } from "lucide-react";
 import { PageHeader } from "@/shared/ui/page-header";
-import { Inbox, CheckCircle, Download, Users, CalendarDays, X } from "lucide-react";
-import { useNavigate } from "@tanstack/react-router";
-import { posterUrl } from "@/shared/api/tmdb/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
-import { Button } from "@/shared/ui/button";
 import {
   useAdminRequests,
+  useAdminUsers,
   useJellyseerrSync,
-  RequestFilters,
-  DownloadProgress,
-  type RequestStatus,
+  useLibraryAwareRequests,
+  isRequestStuck,
+  RequestGroups,
+  type Request,
+  type Requester,
 } from "@/features/requests";
-import { AdminActions } from "@/features/requests/ui/admin-actions";
-import { useAdminStats } from "@/features/requests/hooks/use-admin-stats";
-import { UsersListDialog } from "./users-list-dialog";
 
+type AdminRequest = Request & { profiles?: Requester | null };
+
+/**
+ * Painel do admin: o que precisa de atenção primeiro, depois todos os
+ * pedidos agrupados como na tela "Pedidos", com quem pediu cada um.
+ */
 export function AdminRequestsDashboard() {
-  const [statusFilter, setStatusFilter] = useState<RequestStatus | "all">(
-    "all",
-  );
-  const [usersOpen, setUsersOpen] = useState(false);
-  const [userFilter, setUserFilter] = useState<{
-    id: string;
-    display_name: string;
-    avatar_url: string | null;
-  } | null>(null);
   useJellyseerrSync();
-  const { data: requests, isLoading } = useAdminRequests(
-    statusFilter === "all" ? undefined : statusFilter,
-    userFilter?.id,
-  );
-  const { data: stats } = useAdminStats();
+  const [userId, setUserId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const { data: raw, isLoading } = useAdminRequests(undefined, undefined);
+  const { data: users } = useAdminUsers(true);
+  const all = useLibraryAwareRequests(raw as AdminRequest[] | undefined);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (all ?? []).filter(
+      (r) => (!userId || r.user_id === userId) && (!q || r.title.toLowerCase().includes(q)),
+    );
+  }, [all, userId, query]);
+
+  const stuck = filtered.filter((r) => isRequestStuck(r));
+  const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  const count = (s: Request["status"][]) => filtered.filter((r) => s.includes(r.status)).length;
+  const summary = [
+    { label: t("Precisam de atenção"), value: stuck.length, tone: stuck.length ? "text-amber-400" : "" },
+    { label: t("Baixando"), value: count(["downloading"]) },
+    { label: t("A caminho"), value: count(["pending", "approved"]) },
+    { label: t("Disponíveis"), value: count(["done"]) },
+    { label: t("Este mês"), value: filtered.filter((r) => new Date(r.created_at) >= monthStart).length },
+  ];
+
+  // Só quem já pediu algo aparece no filtro, de quem pediu mais para menos.
+  const requesters = (users ?? [])
+    .filter((u) => u.request_count > 0)
+    .sort((a, b) => b.request_count - a.request_count);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
-        title="Painel Admin"
-        subtitle="Gerencie os pedidos de filmes dos usuários."
-        actions={<RequestFilters value={statusFilter} onChange={setStatusFilter} />}
-      />
-
-      {stats && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <StatCard icon={CheckCircle} label="Aprovados" value={stats.approved} color="text-green-500" />
-          <StatCard icon={Download} label="Baixando" value={stats.downloading} color="text-blue-500" />
-          <StatCard
-            icon={Users}
-            label="Usuários"
-            value={stats.users}
-            color="text-purple-500"
-            onClick={() => setUsersOpen(true)}
-          />
-          <StatCard icon={CalendarDays} label="Este mês" value={stats.thisMonth} color="text-orange-500" />
-        </div>
-      )}
-
-      <UsersListDialog
-        open={usersOpen}
-        onOpenChange={setUsersOpen}
-        onSelectUser={(u) =>
-          setUserFilter({
-            id: u.id,
-            display_name: u.display_name,
-            avatar_url: u.avatar_url,
-          })
+        title="Admin"
+        subtitle={t("Todos os pedidos do servidor.")}
+        actions={
+          <label className="relative block w-full sm:w-72">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t("Buscar pedido")}
+              className="h-10 w-full rounded-full border bg-transparent pl-9 pr-4 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-foreground/40"
+            />
+          </label>
         }
       />
 
-      {userFilter && (
-        <div className="flex items-center gap-2 rounded-lg border bg-muted/50 px-3 py-2">
-          <Avatar className="size-6">
-            <AvatarImage src={userFilter.avatar_url ?? undefined} />
-            <AvatarFallback className="text-[10px]">
-              {userFilter.display_name[0]}
-            </AvatarFallback>
-          </Avatar>
-          <span className="text-sm">
-            Filtrando pedidos de <strong>{userFilter.display_name}</strong>
-          </span>
-          <Button
-            variant="ghost"
-            size="xs"
-            className="ml-auto"
-            onClick={() => setUserFilter(null)}
-          >
-            <X className="size-3" />
-            Limpar
-          </Button>
-        </div>
-      )}
+      <dl className="flex flex-wrap gap-x-10 gap-y-4">
+        {summary.map((s) => (
+          <div key={s.label}>
+            <dt className="text-sm text-muted-foreground">{s.label}</dt>
+            <dd className={`text-2xl font-semibold tabular-nums ${s.tone ?? ""}`}>
+              {isLoading ? "–" : s.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
 
-      {isLoading && (
-        <div className="space-y-4">
-          {Array.from({ length: 3 }, (_, i) => (
-            <div
-              key={i}
-              className="h-24 animate-pulse rounded-lg border bg-muted"
+      {requesters.length > 0 && (
+        <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-[4vw] sm:px-[4vw]">
+          <PersonChip active={!userId} onClick={() => setUserId(null)} label={t("Todos")} />
+          {requesters.map((u) => (
+            <PersonChip
+              key={u.id}
+              active={userId === u.id}
+              onClick={() => setUserId(userId === u.id ? null : u.id)}
+              label={u.display_name}
+              count={u.request_count}
+              avatar={u.avatar_url}
             />
           ))}
         </div>
       )}
 
-      {requests && requests.length === 0 && (
-        <div className="flex flex-col items-center gap-3 py-16 text-center">
-          <Inbox className="size-10 text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">
-            Nenhum pedido encontrado.
-          </p>
-        </div>
+      {isLoading && <ListSkeleton />}
+
+      {!isLoading && filtered.length === 0 && (
+        <p className="py-16 text-lg text-muted-foreground">{t("Nenhum pedido encontrado.")}</p>
       )}
 
-      {requests && requests.length > 0 && (
-        <AdminRequestList requests={requests} />
+      {filtered.length > 0 && (
+        <RequestGroups
+          requests={filtered}
+          showRequester
+          lead={{
+            title: t("Precisam de atenção"),
+            requests: stuck,
+            note: t("Na fila há mais de 3 dias sem nada baixando — normalmente não há versão que o perfil de qualidade aceite."),
+          }}
+        />
       )}
     </div>
   );
 }
 
-function AdminRequestList({ requests }: { requests: any[] }) {
-  const navigate = useNavigate();
-
-  return (
-    <div className="space-y-3">
-      {requests.map((request) => {
-        const isTv = request.media_type === 'tv';
-        const goToDetails = () => {
-          if (isTv) {
-            navigate({ to: '/tv/$tvId', params: { tvId: String(request.tmdb_id) } });
-          } else {
-            navigate({ to: '/movie/$movieId', params: { movieId: String(request.tmdb_id) } });
-          }
-        };
-        const profile = (request as any).profiles;
-
-        return (
-          <div
-            key={request.id}
-            className="flex gap-4 rounded-lg border bg-card p-4 cursor-pointer transition-colors hover:bg-accent/50 overflow-hidden"
-            onClick={goToDetails}
-          >
-            <img
-              src={posterUrl(request.poster_path, "w185")}
-              alt={request.title}
-              className="h-32 w-24 rounded object-cover shrink-0"
-            />
-            <div className="flex flex-col gap-1.5 min-w-0 flex-1">
-              <p className="text-base font-medium line-clamp-2">{request.title}</p>
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                {profile && (
-                  <>
-                    <Avatar className="size-6">
-                      <AvatarImage src={profile.avatar_url ?? undefined} />
-                      <AvatarFallback className="text-[10px]">
-                        {(profile.display_name ?? '?')[0]}
-                      </AvatarFallback>
-                    </Avatar>
-                    <span className="truncate max-w-[140px]">{profile.display_name}</span>
-                    <span>·</span>
-                  </>
-                )}
-                <span>{new Date(request.created_at).toLocaleDateString("pt-BR")}</span>
-              </div>
-              {request.note && (
-                <p className="text-sm text-muted-foreground italic truncate">
-                  "{request.note}"
-                </p>
-              )}
-              <DownloadProgress request={request} className="mt-1" />
-              <div className="flex items-center justify-end mt-auto" onClick={(e) => e.stopPropagation()}>
-                <AdminActions request={request} />
-              </div>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-  color,
+function PersonChip({
+  active,
   onClick,
+  label,
+  count,
+  avatar,
 }: {
-  icon: React.ComponentType<{ className?: string }>
-  label: string
-  value: number
-  color: string
-  onClick?: () => void
+  active: boolean;
+  onClick: () => void;
+  label: string;
+  count?: number;
+  avatar?: string | null;
 }) {
-  const isClickable = Boolean(onClick)
-  const Component = isClickable ? 'button' : 'div'
   return (
-    <Component
-      type={isClickable ? 'button' : undefined}
+    <button
+      type="button"
       onClick={onClick}
-      className={`rounded-lg border bg-card p-4 text-left w-full ${
-        isClickable ? 'cursor-pointer transition-colors hover:bg-accent/50' : ''
-      }`}
+      aria-pressed={active}
+      className={`flex shrink-0 items-center gap-2 rounded-full border py-1.5 text-sm transition-colors ${
+        avatar !== undefined ? "pl-1.5 pr-3.5" : "px-4"
+      } ${active ? "border-foreground bg-foreground text-background" : "hover:border-foreground/40"}`}
     >
-      <div className="flex items-center gap-2">
-        <Icon className={`size-4 ${color}`} />
-        <span className="text-sm text-muted-foreground">{label}</span>
-      </div>
-      <p className="text-2xl font-bold mt-1">{value}</p>
-    </Component>
+      {avatar !== undefined && (
+        <Avatar className="size-6">
+          <AvatarImage src={avatar ?? undefined} />
+          <AvatarFallback className="text-[10px] text-foreground">{label[0]}</AvatarFallback>
+        </Avatar>
+      )}
+      <span className="max-w-[10rem] truncate">{label}</span>
+      {count != null && (
+        <span className={`tabular-nums ${active ? "text-background/70" : "text-muted-foreground"}`}>
+          {count}
+        </span>
+      )}
+    </button>
+  );
+}
+
+function ListSkeleton() {
+  return (
+    <div className="grid gap-x-12 gap-y-4 lg:grid-cols-2">
+      {Array.from({ length: 4 }, (_, i) => (
+        <div key={i} className="flex items-center gap-4 py-2">
+          <div className="aspect-video w-36 animate-pulse rounded-md bg-muted sm:w-52" />
+          <div className="flex-1 space-y-2">
+            <div className="h-5 w-1/2 animate-pulse rounded bg-muted" />
+            <div className="h-4 w-1/3 animate-pulse rounded bg-muted" />
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }

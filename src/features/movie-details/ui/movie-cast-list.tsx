@@ -2,6 +2,7 @@ import { User, Users } from 'lucide-react'
 import { posterUrl } from '@/shared/api/tmdb/client'
 import type { CastMember } from '@/entities/movie'
 import { useState } from 'react'
+import { t } from '@/shared/i18n'
 
 interface MovieCastListProps {
   cast: CastMember[]
@@ -15,7 +16,7 @@ export function MovieCastList({ cast, defaultLimit = 12 }: MovieCastListProps) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-muted/30 py-12 text-muted-foreground">
         <Users className="size-8" />
-        <p className="text-base">Elenco indisponível</p>
+        <p className="text-base">{t('Elenco indisponível')}</p>
       </div>
     )
   }
@@ -63,10 +64,14 @@ export function MovieCastList({ cast, defaultLimit = 12 }: MovieCastListProps) {
           >
             <Users className="size-7" />
             <span className="text-sm font-semibold md:text-base">
-              {showingAll ? 'Ver menos' : 'Ver todos'}
+              {showingAll ? t('Ver menos') : t('Ver todos')}
             </span>
             {!showingAll && (
-              <span className="text-xs">+{cast.length - limit} pessoas</span>
+              <span className="text-xs">
+                {cast.length - limit === 1
+                  ? t('+{n} pessoa', { n: cast.length - limit })
+                  : t('+{n} pessoas', { n: cast.length - limit })}
+              </span>
             )}
           </button>
         </div>

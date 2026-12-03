@@ -1,4 +1,5 @@
 import type { WatchProviderCountry } from '@/entities/movie'
+import { t } from '@/shared/i18n'
 
 const IMAGE_BASE = import.meta.env.VITE_TMDB_IMAGE_BASE
 
@@ -21,7 +22,7 @@ export function MovieWatchProviders({ providers }: MovieWatchProvidersProps) {
   if (unique.length === 0) {
     return (
       <p className="text-sm text-muted-foreground italic">
-        Sem informações de streaming para o Brasil.
+        {t('Sem informações de streaming para o Brasil.')}
       </p>
     )
   }

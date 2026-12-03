@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { youtubeLanguageParams } from '@/shared/lib/content-language'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
 import { canPlayWithSound, readSoundPref, writeSoundPref } from '@/shared/lib/sound-pref'
+import { t } from '@/shared/i18n'
 
 const START_DELAY_MS = 2500
 
@@ -39,10 +41,8 @@ function ytSrc(key: string, extra: Record<string, string>) {
     modestbranding: '1',
     iv_load_policy: '3',
     enablejsapi: '1',
-    // trailer em inglês: legenda em português quando o YouTube tiver
-    cc_load_policy: '1',
-    cc_lang_pref: 'pt',
-    hl: 'pt-BR',
+    // idioma do player/legenda conforme o idioma de conteúdo
+    ...youtubeLanguageParams(),
     origin: typeof window !== 'undefined' ? window.location.origin : '',
     ...extra,
   })
@@ -92,8 +92,8 @@ export function HeroTrailer({ trailerKey }: { trailerKey: string }) {
     setMuted(true)
     soundAppliedRef.current = false
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    const t = setTimeout(() => setArmed(true), START_DELAY_MS)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setArmed(true), START_DELAY_MS)
+    return () => clearTimeout(timer)
   }, [trailerKey])
 
   useEffect(() => {
@@ -219,7 +219,7 @@ export function HeroTrailer({ trailerKey }: { trailerKey: string }) {
             ref={iframeRef}
             key={trailerKey}
             src={ytSrc(trailerKey, { mute: '1', controls: '0', disablekb: '1' })}
-            title="Trailer"
+            title={t('Trailer')}
             allow="autoplay; encrypted-media"
             tabIndex={-1}
             onLoad={() => listen(iframeRef.current)}
@@ -236,7 +236,7 @@ export function HeroTrailer({ trailerKey }: { trailerKey: string }) {
           type="button"
           ref={muteButtonRef}
           onClick={ended ? () => { heroTime = 0; setEnded(false); setArmed(true) } : toggleMute}
-          aria-label={ended ? 'Rever trailer' : muted ? 'Ativar som do trailer' : 'Desativar som do trailer'}
+          aria-label={ended ? t('Rever trailer') : muted ? t('Ativar som do trailer') : t('Desativar som do trailer')}
           className="absolute bottom-24 right-4 z-20 flex size-11 items-center justify-center rounded-full border border-white/60 bg-black/30 text-white backdrop-blur-sm transition hover:bg-white/20 sm:right-[4%] md:bottom-32"
         >
           {ended ? <RotateCcw className="size-5" /> : muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
@@ -298,14 +298,14 @@ export function TrailerModal({
             if (e.target === e.currentTarget) onOpenChange(false)
           }}
         >
-          <DialogPrimitive.Title className="sr-only">Trailer de {title}</DialogPrimitive.Title>
+          <DialogPrimitive.Title className="sr-only">{t('Trailer de {title}', { title })}</DialogPrimitive.Title>
           <div className="relative aspect-video w-full max-w-[min(100%,calc((100svh-5rem)*16/9))] overflow-hidden rounded-xl bg-black shadow-[0_40px_120px_-20px_rgba(0,0,0,1)] ring-1 ring-white/10">
             {src && (
               <iframe
                 ref={frameRef}
                 onLoad={() => listen(frameRef.current)}
                 src={src}
-                title={`Trailer de ${title}`}
+                title={t('Trailer de {title}', { title })}
                 allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
                 allowFullScreen
                 className="size-full"
@@ -313,7 +313,7 @@ export function TrailerModal({
             )}
           </div>
           <DialogPrimitive.Close
-            aria-label="Fechar trailer"
+            aria-label={t('Fechar trailer')}
             className="absolute right-4 top-4 flex size-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition hover:bg-white/20 sm:right-6 sm:top-6"
           >
             <X className="size-6" />

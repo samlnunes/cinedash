@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
 import { posterUrl } from '@/shared/api/tmdb/client'
 import { searchMulti } from '@/entities/movie/api/movie.api'
+import { t } from '@/shared/i18n'
 
 /** Resultado da busca: filme ou série, já normalizado. */
 interface SearchResult {
@@ -134,12 +135,12 @@ export function SearchCommand({ open: openProp, onOpenChange }: SearchCommandPro
         aria-describedby={undefined}
         className="top-[10vh] translate-y-0 gap-0 overflow-hidden rounded-2xl border-white/10 bg-neutral-950/85 p-0 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl sm:max-w-2xl max-h-[80vh] flex flex-col data-[state=open]:slide-in-from-top-2 [&>button]:hidden"
       >
-        <DialogTitle className="sr-only">Buscar filmes e séries</DialogTitle>
+        <DialogTitle className="sr-only">{t('Buscar filmes e séries')}</DialogTitle>
         <div className="flex items-center gap-3 px-5">
           <Search className="size-5 shrink-0 text-white/50" />
           <Input
             ref={inputRef}
-            placeholder="Buscar filmes e séries"
+            placeholder={t('Buscar filmes e séries')}
             value={query}
             onChange={(e) => handleChange(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -157,7 +158,7 @@ export function SearchCommand({ open: openProp, onOpenChange }: SearchCommandPro
                 inputRef.current?.focus()
               }}
               className="shrink-0 rounded-full p-1 text-white/50 transition hover:bg-white/10 hover:text-white"
-              aria-label="Limpar busca"
+              aria-label={t('Limpar busca')}
             >
               <X className="size-4" />
             </button>
@@ -190,7 +191,7 @@ export function SearchCommand({ open: openProp, onOpenChange }: SearchCommandPro
                   <p className="truncate text-[15px] font-semibold text-white">{movie.title}</p>
                   <div className="mt-0.5 flex items-center gap-2 text-xs text-white/55">
                     {movie.year && <span>{movie.year}</span>}
-                    <span>{movie.kind === 'tv' ? 'Série' : 'Filme'}</span>
+                    <span>{movie.kind === 'tv' ? t('Série') : t('Filme')}</span>
                     {movie.vote_average > 0 && (
                       <span className="inline-flex items-center gap-0.5 text-white/80">
                         <Star className="size-3 fill-yellow-400 text-yellow-400" />
@@ -214,8 +215,8 @@ export function SearchCommand({ open: openProp, onOpenChange }: SearchCommandPro
 
         {showEmpty && (
           <div className="border-t border-white/10 px-6 py-10 text-center">
-            <p className="text-sm text-white/70">Nada encontrado para “{query}”.</p>
-            <p className="mt-1 text-xs text-white/40">Confira a grafia ou tente o título original.</p>
+            <p className="text-sm text-white/70">{t('Nada encontrado para “{query}”.', { query })}</p>
+            <p className="mt-1 text-xs text-white/40">{t('Confira a grafia ou tente o título original.')}</p>
           </div>
         )}
 
@@ -235,15 +236,15 @@ export function SearchCommand({ open: openProp, onOpenChange }: SearchCommandPro
 
         <div className="hidden items-center gap-4 border-t border-white/10 px-5 py-2.5 text-[11px] text-white/40 sm:flex">
           <span className="inline-flex items-center gap-1.5">
-            <Kbd>↑</Kbd><Kbd>↓</Kbd> navegar
+            <Kbd>↑</Kbd><Kbd>↓</Kbd> {t('navegar')}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Kbd>↵</Kbd> abrir
+            <Kbd>↵</Kbd> {t('abrir')}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <Kbd>esc</Kbd> fechar
+            <Kbd>esc</Kbd> {t('fechar')}
           </span>
-          {showHint && <span className="ml-auto">Digite pelo menos 2 letras</span>}
+          {showHint && <span className="ml-auto">{t('Digite pelo menos 2 letras')}</span>}
         </div>
       </DialogContent>
     </Dialog>

@@ -9,8 +9,10 @@ import { useTitleLogo } from "@/features/movie-details";
 import { useJellyfinLibrary } from "@/features/jellyfin";
 import { tmdbFetch, posterUrl } from "@/shared/api/tmdb/client";
 import { AgeRatingBadge } from "@/shared/ui/age-rating";
+import { youtubeLanguageParams } from "@/shared/lib/content-language";
 import { canPlayWithSound, readSoundPref, writeSoundPref } from "@/shared/lib/sound-pref";
 import type { RowItem } from "./title-rows";
+import { t } from "@/shared/i18n";
 
 const JELLYFIN_URL = import.meta.env.VITE_JELLYFIN_URL;
 /** Evento para o trailer do topo pausar enquanto uma prévia está aberta. */
@@ -153,7 +155,7 @@ function PreviewCard({
     staleTime: 1000 * 60 * 60,
   });
   const { data: library } = useJellyfinLibrary();
-  const jellyfinId = item.kind === "movie" ? library?.movies[String(item.id)] : undefined;
+  const jellyfinId = (item.kind === "tv" ? library?.tv : library?.movies)?.[String(item.id)];
 
   // Geometria: 1,5× o card, centrado nele e sem passar das bordas da tela.
   const vw = document.documentElement.clientWidth;
@@ -179,9 +181,13 @@ function PreviewCard({
   }, []);
 
   const meta = [
-    item.kind === "movie" ? "Filme" : "Série",
-    data?.runtime ? `${Math.floor(data.runtime / 60)}h ${data.runtime % 60}min` : null,
-    data?.seasons ? `${data.seasons} ${data.seasons === 1 ? "temporada" : "temporadas"}` : null,
+    item.kind === "movie" ? t("Filme") : t("Série"),
+    data?.runtime ? t("{h}h {m}min", { h: Math.floor(data.runtime / 60), m: data.runtime % 60 }) : null,
+    data?.seasons
+      ? data.seasons === 1
+        ? t("{n} temporada", { n: data.seasons })
+        : t("{n} temporadas", { n: data.seasons })
+      : null,
     item.year,
   ].filter(Boolean);
 
@@ -218,14 +224,14 @@ function PreviewCard({
 
       <div className="space-y-3 p-4">
         <div className="flex items-center gap-2">
-          {/* Play só quando o filme está no servidor. */}
+          {/* Play só quando o título está no servidor. */}
           {jellyfinId ? (
             <a
               href={`${JELLYFIN_URL}/web/index.html#!/details?id=${jellyfinId}`}
               target="_blank"
               rel="noreferrer"
-              aria-label="Assistir"
-              title="Assistir"
+              aria-label={t("Assistir")}
+              title={t("Assistir")}
               className="flex size-9 items-center justify-center rounded-full bg-white text-black transition hover:bg-white/85"
             >
               <Play className="ml-0.5 size-4 fill-current" />
@@ -234,8 +240,8 @@ function PreviewCard({
           {item.movie && <PreviewWatchlist item={item} className={circle} />}
           <Link
             {...detailLink(item)}
-            aria-label="Mais informações"
-            title="Mais informações"
+            aria-label={t("Mais informações")}
+            title={t("Mais informações")}
             className={`${circle} ml-auto`}
           >
             <ChevronDown className="size-5" />
@@ -276,8 +282,8 @@ function PreviewWatchlist({ item, className }: { item: RowItem; className: strin
       type="button"
       disabled={isPending}
       onClick={() => toggle(movie)}
-      aria-label={inList ? "Remover da minha lista" : "Adicionar à minha lista"}
-      title={inList ? "Remover da minha lista" : "Adicionar à minha lista"}
+      aria-label={inList ? t("Remover da minha lista") : t("Adicionar à minha lista")}
+      title={inList ? t("Remover da minha lista") : t("Adicionar à minha lista")}
       className={`${className} disabled:opacity-50`}
     >
       {inList ? <Check className="size-4" /> : <Plus className="size-4" />}
@@ -302,9 +308,9 @@ function PreviewTrailer({ trailerKey }: { trailerKey: string }) {
   }, []);
 
   useEffect(() => {
-    const t = setTimeout(() => setArmed(true), TRAILER_DELAY_MS);
+    const timer = setTimeout(() => setArmed(true), TRAILER_DELAY_MS);
     return () => {
-      clearTimeout(t);
+      clearTimeout(timer);
       clearTimeout(showTimer.current);
     };
   }, []);
@@ -355,9 +361,7 @@ function PreviewTrailer({ trailerKey }: { trailerKey: string }) {
     iv_load_policy: "3",
     disablekb: "1",
     enablejsapi: "1",
-    cc_load_policy: "1",
-    cc_lang_pref: "pt",
-    hl: "pt-BR",
+    ...youtubeLanguageParams(),
     origin: window.location.origin,
   });
 
@@ -389,7 +393,7 @@ function PreviewTrailer({ trailerKey }: { trailerKey: string }) {
             setMuted(!muted);
             writeSoundPref(muted);
           }}
-          aria-label={muted ? "Ativar som" : "Desativar som"}
+          aria-label={muted ? t("Ativar som") : t("Desativar som")}
           className="absolute bottom-3 right-3 z-10 flex size-8 items-center justify-center rounded-full border border-white/50 bg-black/40 text-white transition hover:border-white"
         >
           {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}

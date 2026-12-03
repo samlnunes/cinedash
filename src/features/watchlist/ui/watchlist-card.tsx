@@ -6,6 +6,7 @@ import { StarRating } from '@/features/ratings'
 import { ReminderButton, useReminder } from '@/features/reminders'
 import { useRemoveFromWatchlist } from '../hooks/use-watchlist'
 import type { Database } from '@/lib/database.types'
+import { t, uiLocale } from '@/shared/i18n'
 
 type WatchlistItem = Database['public']['Tables']['watchlist']['Row']
 
@@ -14,7 +15,7 @@ interface WatchlistCardProps {
 }
 
 function formatShortDate(dateStr: string): string {
-  return new Date(dateStr + 'T00:00:00').toLocaleDateString('pt-BR', {
+  return new Date(dateStr + 'T00:00:00').toLocaleDateString(uiLocale(), {
     day: '2-digit',
     month: '2-digit',
   })
@@ -25,7 +26,7 @@ export function WatchlistCard({ item }: WatchlistCardProps) {
   const { data: reminder } = useReminder(item.tmdb_id)
   const navigate = useNavigate()
   const isTv = item.media_type === 'tv'
-  const addedAt = new Date(item.added_at).toLocaleDateString('pt-BR')
+  const addedAt = new Date(item.added_at).toLocaleDateString(uiLocale())
 
   const goToDetails = () => {
     if (isTv) {
@@ -42,11 +43,11 @@ export function WatchlistCard({ item }: WatchlistCardProps) {
       className="text-red-400 hover:bg-red-500/15 hover:text-red-300"
       onClick={() => remove.mutate(item.tmdb_id)}
       disabled={remove.isPending}
-      aria-label={`Remover ${item.title} da lista`}
-      title="Remover da lista"
+      aria-label={t('Remover {title} da lista', { title: item.title })}
+      title={t('Remover da lista')}
     >
       <X className={withLabel ? 'size-3' : 'size-4'} />
-      {withLabel && 'Remover'}
+      {withLabel && t('Remover')}
     </Button>
   )
 
@@ -56,7 +57,7 @@ export function WatchlistCard({ item }: WatchlistCardProps) {
         <button
           type="button"
           onClick={goToDetails}
-          aria-label={`Abrir detalhes de ${item.title}`}
+          aria-label={t('Abrir detalhes de {title}', { title: item.title })}
           className="absolute inset-0 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset rounded-xl"
         >
           <img
@@ -80,7 +81,7 @@ export function WatchlistCard({ item }: WatchlistCardProps) {
           <div className="flex flex-col items-end gap-1">
             {isTv && (
               <span className="rounded-md bg-black/70 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur-sm">
-                Série
+                {t('Série')}
               </span>
             )}
             {reminder && (
@@ -97,11 +98,11 @@ export function WatchlistCard({ item }: WatchlistCardProps) {
           <div className="pointer-events-none relative translate-y-2 space-y-2.5 transition-transform duration-300 group-hover:pointer-events-auto group-hover:translate-y-0 group-focus-within:pointer-events-auto group-focus-within:translate-y-0">
             <div className="space-y-1">
               <p className="text-[11px] font-medium uppercase tracking-wider text-white/60">
-                Sua nota
+                {t('Sua nota')}
               </p>
               <StarRating tmdbId={item.tmdb_id} size="sm" />
             </div>
-            <p className="text-xs text-white/60">Adicionado em {addedAt}</p>
+            <p className="text-xs text-white/60">{t('Adicionado em {date}', { date: addedAt })}</p>
             <div className="flex flex-wrap items-center gap-1 border-t border-white/10 pt-2">
               <ReminderButton
                 tmdbId={item.tmdb_id}
@@ -125,7 +126,7 @@ export function WatchlistCard({ item }: WatchlistCardProps) {
           {item.title}
         </button>
         <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-          {[item.year, isTv ? 'Série' : 'Filme'].filter(Boolean).join(' · ')}
+          {[item.year, isTv ? t('Série') : t('Filme')].filter(Boolean).join(' · ')}
         </p>
       </div>
 

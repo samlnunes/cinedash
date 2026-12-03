@@ -4,6 +4,7 @@ import { Star, ListX } from 'lucide-react'
 import { posterUrl } from '@/shared/api/tmdb/client'
 import { supabase } from '@/lib/supabase'
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/ui/avatar'
+import { t, uiLocale } from '@/shared/i18n'
 
 export const Route = createFileRoute('/share/$token')({
   component: SharedWatchlistPage,
@@ -53,7 +54,7 @@ function SharedWatchlistPage() {
   if (isError || !data) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
-        <p className="text-muted-foreground">Lista não encontrada.</p>
+        <p className="text-muted-foreground">{t('Lista não encontrada.')}</p>
       </div>
     )
   }
@@ -74,15 +75,15 @@ function SharedWatchlistPage() {
             <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Lista de {data.user.display_name}</h1>
-            <p className="text-sm text-muted-foreground">{data.items.length} {data.items.length === 1 ? 'título' : 'títulos'}</p>
+            <h1 className="text-2xl font-bold tracking-tight">{t('Lista de {name}', { name: data.user.display_name })}</h1>
+            <p className="text-sm text-muted-foreground">{data.items.length === 1 ? t('{n} título', { n: 1 }) : t('{n} títulos', { n: data.items.length })}</p>
           </div>
         </div>
 
         {data.items.length === 0 && (
           <div className="flex flex-col items-center gap-3 py-16 text-center">
             <ListX className="size-10 text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">Lista vazia.</p>
+            <p className="text-sm text-muted-foreground">{t('Lista vazia.')}</p>
           </div>
         )}
 
@@ -107,7 +108,7 @@ function SharedWatchlistPage() {
                     </p>
                   )}
                   <p className="text-xs text-muted-foreground mt-auto">
-                    {new Date(item.added_at).toLocaleDateString('pt-BR')}
+                    {new Date(item.added_at).toLocaleDateString(uiLocale())}
                   </p>
                 </div>
               </div>

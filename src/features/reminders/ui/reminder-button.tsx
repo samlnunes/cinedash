@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu'
 import { useReminder, useSetReminder, useRemoveReminder } from '../hooks/use-reminders'
+import { t, uiLocale } from '@/shared/i18n'
 
 interface ReminderButtonProps {
   tmdbId: number
@@ -23,7 +24,7 @@ function addDays(days: number): string {
 }
 
 function formatDate(dateStr: string): string {
-  return new Date(dateStr + 'T00:00:00').toLocaleDateString('pt-BR')
+  return new Date(dateStr + 'T00:00:00').toLocaleDateString(uiLocale())
 }
 
 export function ReminderButton({ tmdbId, title, posterPath }: ReminderButtonProps) {
@@ -47,20 +48,20 @@ export function ReminderButton({ tmdbId, title, posterPath }: ReminderButtonProp
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
           <DropdownMenuItem onClick={() => handleSet(addDays(1))}>
-            Amanhã
+            {t('Amanhã')}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => handleSet(addDays(3))}>
-            Em 3 dias
+            {t('Em 3 dias')}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => handleSet(addDays(7))}>
-            Em 1 semana
+            {t('Em 1 semana')}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             className="text-destructive"
             onClick={() => removeReminder.mutate(tmdbId)}
           >
-            Remover lembrete
+            {t('Remover lembrete')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -73,28 +74,28 @@ export function ReminderButton({ tmdbId, title, posterPath }: ReminderButtonProp
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="xs" className="text-muted-foreground">
             <Clock className="size-3" />
-            Lembrar
+            {t('Lembrar')}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
           <DropdownMenuItem onClick={() => handleSet(addDays(1))}>
-            Amanhã
+            {t('Amanhã')}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => handleSet(addDays(3))}>
-            Em 3 dias
+            {t('Em 3 dias')}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => handleSet(addDays(7))}>
-            Em 1 semana
+            {t('Em 1 semana')}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => handleSet(addDays(14))}>
-            Em 2 semanas
+            {t('Em 2 semanas')}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => handleSet(addDays(30))}>
-            Em 1 mês
+            {t('Em 1 mês')}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => setCustomOpen(true)}>
-            Escolher data...
+            {t('Escolher data...')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -115,7 +116,7 @@ function CustomDatePicker({ onSelect, onClose }: { onSelect: (date: string) => v
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onClose}>
       <div className="rounded-lg border bg-card p-4 shadow-lg space-y-3" onClick={(e) => e.stopPropagation()}>
-        <p className="text-sm font-medium">Escolher data do lembrete</p>
+        <p className="text-sm font-medium">{t('Escolher data do lembrete')}</p>
         <input
           type="date"
           min={tomorrow}
@@ -124,8 +125,8 @@ function CustomDatePicker({ onSelect, onClose }: { onSelect: (date: string) => v
           className="w-full rounded-md border bg-background px-3 py-2 text-sm"
         />
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" size="sm" onClick={onClose}>Cancelar</Button>
-          <Button size="sm" onClick={() => date && onSelect(date)} disabled={!date}>Salvar</Button>
+          <Button variant="ghost" size="sm" onClick={onClose}>{t('Cancelar')}</Button>
+          <Button size="sm" onClick={() => date && onSelect(date)} disabled={!date}>{t('Salvar')}</Button>
         </div>
       </div>
     </div>

@@ -39,18 +39,19 @@ import {
   fromTrending,
   fromTv,
 } from "./title-rows";
+import { t } from "@/shared/i18n";
 
 /** Fileiras por gênero (IDs de gênero de filme da TMDB). */
 const GENRE_ROWS = [
-  { id: 28, title: "Ação e aventura" },
-  { id: 35, title: "Comédias" },
-  { id: 27, title: "Terror" },
-  { id: 878, title: "Ficção científica" },
-  { id: 16, title: "Animação" },
-  { id: 18, title: "Dramas" },
-  { id: 10749, title: "Romances" },
-  { id: 53, title: "Suspense" },
-  { id: 99, title: "Documentários" },
+  { id: 28, title: t("Ação e aventura") },
+  { id: 35, title: t("Comédias") },
+  { id: 27, title: t("Terror") },
+  { id: 878, title: t("Ficção científica") },
+  { id: 16, title: t("Animação") },
+  { id: 18, title: t("Dramas") },
+  { id: 10749, title: t("Romances") },
+  { id: 53, title: t("Suspense") },
+  { id: 99, title: t("Documentários") },
 ];
 
 const SKELETON_COUNT = 12;
@@ -66,7 +67,7 @@ export function DiscoveryDashboard() {
       {/* Fileiras no estilo Netflix */}
       <div className="relative z-10 space-y-8 md:space-y-10">
         <QueryRow
-          title="Top 10 filmes de hoje"
+          title={t("Top 10 filmes de hoje")}
           variant="top10"
           queryKey={["trending-movies"]}
           queryFn={() => getTrendingMovies()}
@@ -78,25 +79,25 @@ export function DiscoveryDashboard() {
         )}
 
         <QueryRow
-          title="Em alta hoje"
+          title={t("Em alta hoje")}
           queryKey={["trending-all"]}
           queryFn={() => getTrendingAll()}
           map={fromTrending}
         />
         <QueryRow
-          title="Séries em alta"
+          title={t("Séries em alta")}
           queryKey={["trending-tv"]}
           queryFn={() => getTrendingTv()}
           map={fromTv}
         />
         <QueryRow
-          title="Filmes populares"
+          title={t("Filmes populares")}
           queryKey={["popular-movies"]}
           queryFn={() => getPopularMovies()}
           map={fromMovie}
         />
         <QueryRow
-          title="Aclamados pela crítica"
+          title={t("Aclamados pela crítica")}
           queryKey={["top-rated"]}
           queryFn={() => getTopRatedMovies()}
           map={fromMovie}
@@ -111,7 +112,7 @@ export function DiscoveryDashboard() {
           />
         ))}
         <QueryRow
-          title="Séries populares"
+          title={t("Séries populares")}
           queryKey={["popular-tv"]}
           queryFn={() => getPopularTv()}
           map={fromTv}
@@ -126,7 +127,7 @@ export function DiscoveryDashboard() {
           />
         ))}
         <QueryRow
-          title="Em breve nos cinemas"
+          title={t("Em breve nos cinemas")}
           queryKey={["upcoming"]}
           queryFn={() => getUpcomingMovies()}
           map={fromMovie}
@@ -173,8 +174,8 @@ export function ExploreDashboard() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Explorar"
-        subtitle="Filtre por gênero, ano e nota."
+        title={t("Explorar")}
+        subtitle={t("Filtre por gênero, ano e nota.")}
         actions={<DiscoveryTabs />}
       />
 
@@ -186,10 +187,10 @@ export function ExploreDashboard() {
         <div className="flex flex-col items-center gap-3 py-16 text-center">
           <AlertCircle className="size-10 text-destructive" />
           <p className="text-sm text-muted-foreground">
-            {error?.message ?? "Erro ao carregar filmes."}
+            {error?.message ?? t("Erro ao carregar filmes.")}
           </p>
           <Button variant="outline" size="sm" onClick={() => refetch()}>
-            Tentar novamente
+            {t("Tentar novamente")}
           </Button>
         </div>
       )}
@@ -198,7 +199,7 @@ export function ExploreDashboard() {
         <div className="flex flex-col items-center gap-3 py-16 text-center">
           <SearchX className="size-10 text-muted-foreground" />
           <p className="text-sm text-muted-foreground">
-            Nenhum filme encontrado. Tente ajustar seus filtros.
+            {t("Nenhum filme encontrado. Tente ajustar seus filtros.")}
           </p>
         </div>
       )}
@@ -244,12 +245,12 @@ function WatchlistToggle({ movie }: { movie: Movie }) {
       {inList ? (
         <>
           <BookmarkMinus className="size-3" />
-          Remover da minha lista
+          {t("Remover da minha lista")}
         </>
       ) : (
         <>
           <BookmarkPlus className="size-3" />
-          Adicionar à minha lista
+          {t("Adicionar à minha lista")}
         </>
       )}
     </Button>
@@ -298,7 +299,7 @@ function RecommendationsRow({
           title={
             <>
               <span className="font-normal text-muted-foreground">
-                Porque você adicionou{" "}
+                {t("Porque você adicionou")}{" "}
               </span>
               {basedOn}
             </>

@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react";
 import { getTrendingMovies } from "@/entities/movie/api/movie.api";
 import { posterUrl } from "@/shared/api/tmdb/client";
 import { useAuthStore } from "../model/auth.store";
+import { t } from "@/shared/i18n";
 
 const LOGO_LIGHT = "https://www.slntech.com.br/logo-light.svg";
 
@@ -44,13 +45,14 @@ export function LoginForm() {
               CineDash
             </p>
             <h1 className="mt-3 font-heading text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
-              Seu cinema,
+              {t("Seu cinema,")}
               <br />
-              do seu jeito.
+              {t("do seu jeito.")}
             </h1>
             <p className="mt-4 text-[15px] leading-relaxed text-white/65">
-              Filmes e séries do servidor, pedidos e o que a turma está vendo,
-              tudo num lugar só.
+              {t(
+                "Filmes e séries do servidor, pedidos e o que a turma está vendo, tudo num lugar só.",
+              )}
             </p>
 
             {authError && (
@@ -73,11 +75,11 @@ export function LoginForm() {
               ) : (
                 <GoogleIcon />
               )}
-              {loading ? "Redirecionando…" : "Entrar com Google"}
+              {loading ? t("Redirecionando…") : t("Entrar com Google")}
             </button>
 
             <p className="mt-6 text-center text-xs text-white/40">
-              Acesso apenas para convidados do servidor.
+              {t("Acesso apenas para convidados do servidor.")}
             </p>
           </div>
         </div>

@@ -13,6 +13,7 @@ import { ArrowUpDown, ArrowUp, ArrowDown, Eye, Trash2 } from 'lucide-react'
 import { movieQueries, type Movie } from '@/entities/movie'
 import { Button } from '@/shared/ui/button'
 import { useWatchlistStore } from '../model/watchlist.store'
+import { t, uiLocale } from '@/shared/i18n'
 
 const columnHelper = createColumnHelper<Movie>()
 
@@ -40,48 +41,48 @@ export function WatchlistTable() {
 
   const resolveGenres = useMemo(() => {
     return (genreIds: number[]) => {
-      if (!genreIds.length) return 'Sem gênero'
+      if (!genreIds.length) return t('Sem gênero')
       const names = genreIds.map((id) => genreMap.get(id)).filter(Boolean)
-      return names.length > 0 ? names.join(', ') : 'Sem gênero'
+      return names.length > 0 ? names.join(', ') : t('Sem gênero')
     }
   }, [genreMap])
 
   const columns = useMemo(
     () => [
       columnHelper.accessor('title', {
-        header: 'Título',
+        header: t('Título'),
         sortingFn: (rowA, rowB) =>
-          rowA.original.title.localeCompare(rowB.original.title, 'pt-BR'),
+          rowA.original.title.localeCompare(rowB.original.title, uiLocale()),
       }),
       columnHelper.accessor(
         (row) => resolveGenres(row.genre_ids),
         {
           id: 'genre',
-          header: 'Gênero',
+          header: t('Gênero'),
           sortingFn: (rowA, rowB, columnId) => {
             const a = rowA.getValue<string>(columnId)
             const b = rowB.getValue<string>(columnId)
-            return a.localeCompare(b, 'pt-BR')
+            return a.localeCompare(b, uiLocale())
           },
         },
       ),
       columnHelper.accessor('release_date', {
-        header: 'Data de Lançamento',
+        header: t('Data de Lançamento'),
         cell: ({ getValue }) => {
           const val = getValue()
           if (!val) return '—'
-          return new Intl.DateTimeFormat('pt-BR').format(new Date(val))
+          return new Intl.DateTimeFormat(uiLocale()).format(new Date(val))
         },
         enableSorting: false,
       }),
       columnHelper.accessor('vote_average', {
-        header: 'Rating',
+        header: t('Rating'),
         cell: ({ getValue }) => getValue().toFixed(1),
         sortingFn: 'basic',
       }),
       columnHelper.display({
         id: 'actions',
-        header: 'Ações',
+        header: t('Ações'),
         cell: ({ row }) => (
           <div className="flex items-center gap-1">
             <Button variant="ghost" size="xs" asChild>
@@ -90,7 +91,7 @@ export function WatchlistTable() {
                 params={{ movieId: String(row.original.id) }}
               >
                 <Eye className="size-3.5" />
-                Detalhes
+                {t('Detalhes')}
               </Link>
             </Button>
             <Button
@@ -99,7 +100,7 @@ export function WatchlistTable() {
               onClick={() => remove(row.original.id)}
             >
               <Trash2 className="size-3.5" />
-              Remover
+              {t('Remover')}
             </Button>
           </div>
         ),

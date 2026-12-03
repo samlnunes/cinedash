@@ -1,3 +1,4 @@
+import { t } from '@/shared/i18n'
 import { Link } from '@tanstack/react-router'
 import { Check, Loader2, Plus } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
@@ -9,11 +10,11 @@ export type RequestableMedia = Movie & { media_type?: string; name?: string; fir
 
 /** Como o pedido aparece no botão depois de feito. */
 const STATUS_TEXT: Record<RequestStatus, string> = {
-  pending: 'Pedido enviado',
-  approved: 'A caminho',
-  downloading: 'Baixando',
-  done: 'Chegando ao servidor',
-  rejected: 'Pedido recusado',
+  pending: t('Pedido enviado'),
+  approved: t('A caminho'),
+  downloading: t('Baixando'),
+  done: t('Chegando ao servidor'),
+  rejected: t('Pedido recusado'),
 }
 
 interface RequestActionProps {
@@ -44,9 +45,9 @@ export function RequestAction({
     const status = existing.status as RequestStatus
     return (
       <Button variant="ghost" size={size} className={secondaryClassName} asChild>
-        <Link to="/requests" title="Ver meus pedidos">
+        <Link to="/requests" title={t('Ver meus pedidos')}>
           <Check className={icon} />
-          {STATUS_TEXT[status] ?? 'Pedido feito'}
+          {STATUS_TEXT[status] ?? t('Pedido feito')}
         </Link>
       </Button>
     )
@@ -81,10 +82,10 @@ export function RequestAction({
         ) : (
           <Plus className={icon} />
         )}
-        {createRequest.isPending ? 'Pedindo…' : isTv ? 'Pedir série' : 'Pedir filme'}
+        {createRequest.isPending ? t('Pedindo…') : isTv ? t('Pedir série') : t('Pedir filme')}
       </Button>
       {createRequest.isError && (
-        <p className="text-xs text-red-400">Não deu para pedir agora. Tente de novo.</p>
+        <p className="text-xs text-red-400">{t('Não deu para pedir agora. Tente de novo.')}</p>
       )}
     </div>
   )

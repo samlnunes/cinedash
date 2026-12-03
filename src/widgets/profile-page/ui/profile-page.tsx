@@ -1,5 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { Link } from "@tanstack/react-router";
+import { useContentLanguage } from "@/features/content-language";
+import { CONTENT_LANGUAGES } from "@/shared/lib/content-language";
 import { useQuery } from "@tanstack/react-query";
 import Cropper from "react-easy-crop";
 import type { Area } from "react-easy-crop";
@@ -15,6 +17,7 @@ import {
   DialogTitle,
 } from "@/shared/ui/dialog";
 import { useAuthStore } from "@/features/auth";
+import { t, uiLocale } from "@/shared/i18n";
 import { supabase } from "@/lib/supabase";
 import { posterUrl } from "@/shared/api/tmdb/client";
 import { useWatchlist } from "@/features/watchlist";
@@ -101,18 +104,18 @@ export function ProfilePage() {
   });
 
   const stats = [
-    { label: "Na lista", value: watchlist?.length },
-    { label: "Pedidos", value: requests?.length },
-    { label: "Disponíveis", value: requests?.filter((r) => r.status === "done").length },
-    { label: "Avaliações", value: counts?.ratings },
-    { label: "Publicações", value: counts?.posts },
+    { label: t("Na lista"), value: watchlist?.length },
+    { label: t("Pedidos"), value: requests?.length },
+    { label: t("Disponíveis"), value: requests?.filter((r) => r.status === "done").length },
+    { label: t("Avaliações"), value: counts?.ratings },
+    { label: t("Publicações"), value: counts?.posts },
   ];
   const coverPosters = (watchlist ?? [])
     .map((w) => w.poster_path)
     .filter((p): p is string => !!p)
     .slice(0, 10);
   const memberSince = profile?.created_at
-    ? new Date(profile.created_at).toLocaleDateString("pt-BR", { month: "long", year: "numeric" })
+    ? new Date(profile.created_at).toLocaleDateString(uiLocale(), { month: "long", year: "numeric" })
     : null;
 
   const avatarUrl = profile?.avatar_url ?? undefined;
@@ -134,10 +137,10 @@ export function ProfilePage() {
       .eq("id", profile.id);
 
     if (error) {
-      setMessage("Erro ao salvar nome.");
+      setMessage(t("Erro ao salvar nome."));
     } else {
       await fetchProfile(profile.id);
-      setMessage("Nome atualizado!");
+      setMessage(t("Nome atualizado!"));
       setEditOpen(false);
     }
     setSaving(false);
@@ -174,7 +177,7 @@ export function ProfilePage() {
         .upload(path, blob, { upsert: true, contentType: "image/jpeg" });
 
       if (uploadError) {
-        setMessage("Erro ao enviar foto.");
+        setMessage(t("Erro ao enviar foto."));
         setUploading(false);
         return;
       }
@@ -191,10 +194,10 @@ export function ProfilePage() {
         .eq("id", profile.id);
 
       if (updateError) {
-        setMessage("Erro ao atualizar perfil.");
+        setMessage(t("Erro ao atualizar perfil."));
       } else {
         await fetchProfile(profile.id);
-        setMessage("Foto atualizada!");
+        setMessage(t("Foto atualizada!"));
       }
     } finally {
       setUploading(false);
@@ -223,7 +226,7 @@ export function ProfilePage() {
           type="button"
           onClick={() => fileRef.current?.click()}
           className="group relative w-fit shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label="Trocar foto"
+          aria-label={t("Trocar foto")}
         >
           <Avatar className="size-32 ring-4 ring-background md:size-40">
             <AvatarImage src={avatarUrl} />
@@ -234,7 +237,7 @@ export function ProfilePage() {
           </span>
           {uploading && (
             <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/60 text-sm text-white">
-              Enviando…
+              {t("Enviando…")}
             </span>
           )}
         </button>
@@ -246,7 +249,7 @@ export function ProfilePage() {
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {[
-              memberSince && `Membro desde ${memberSince}`,
+              memberSince && t("Membro desde {date}", { date: memberSince }),
               profile?.role === "admin" ? "Admin" : null,
             ]
               .filter(Boolean)
@@ -254,10 +257,13 @@ export function ProfilePage() {
           </p>
         </div>
 
-        <Button variant="outline" className="w-fit" onClick={() => setEditOpen(true)}>
-          <Pencil className="size-4" />
-          Editar perfil
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <LanguageSwitch />
+          <Button variant="outline" className="w-fit" onClick={() => setEditOpen(true)}>
+            <Pencil className="size-4" />
+            {t("Editar perfil")}
+          </Button>
+        </div>
       </div>
 
       {message && <p className="mt-4 text-sm text-emerald-400">{message}</p>}
@@ -273,7 +279,7 @@ export function ProfilePage() {
       </dl>
 
       {/* Minha lista */}
-      <Section title="Minha lista" to="/watchlist" empty={!watchlist?.length} emptyText="Sua lista está vazia.">
+      <Section title={t("Minha lista")} to="/watchlist" empty={!watchlist?.length} emptyText={t("Sua lista está vazia.")}>
         <div className="scrollbar-none -mx-4 flex gap-3 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           {watchlist?.slice(0, 12).map((w) => (
             <Link
@@ -296,14 +302,14 @@ export function ProfilePage() {
 
       <div className="grid gap-x-12 lg:grid-cols-2">
         {/* Pedidos recentes */}
-        <Section title="Pedidos recentes" to="/requests" empty={!requests?.length} emptyText="Nenhum pedido ainda.">
+        <Section title={t("Pedidos recentes")} to="/requests" empty={!requests?.length} emptyText={t("Nenhum pedido ainda.")}>
           <ul className="divide-y">
             {requests?.slice(0, 4).map((r) => <RequestCard key={r.id} request={r} />)}
           </ul>
         </Section>
 
         {/* Publicações */}
-        <Section title="Suas publicações" to="/feed" empty={!posts?.length} emptyText="Você ainda não publicou nada.">
+        <Section title={t("Suas publicações")} to="/feed" empty={!posts?.length} emptyText={t("Você ainda não publicou nada.")}>
           <ul className="divide-y">
             {posts?.map((p) => (
               <li key={p.id}>
@@ -330,7 +336,7 @@ export function ProfilePage() {
                   </div>
                   {p.body && <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{p.body}</p>}
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {new Date(p.created_at).toLocaleDateString("pt-BR", { day: "numeric", month: "short", year: "numeric" })}
+                    {new Date(p.created_at).toLocaleDateString(uiLocale(), { day: "numeric", month: "short", year: "numeric" })}
                   </p>
                 </div>
                 </Link>
@@ -344,7 +350,7 @@ export function ProfilePage() {
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Editar perfil</DialogTitle>
+            <DialogTitle>{t("Editar perfil")}</DialogTitle>
           </DialogHeader>
           <div className="space-y-5">
             <div className="flex items-center gap-4">
@@ -354,11 +360,11 @@ export function ProfilePage() {
               </Avatar>
               <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
                 <Camera className="size-4" />
-                Trocar foto
+                {t("Trocar foto")}
               </Button>
             </div>
             <div className="space-y-2">
-              <label htmlFor="profile-name" className="text-sm font-medium">Nome</label>
+              <label htmlFor="profile-name" className="text-sm font-medium">{t("Nome")}</label>
               <Input
                 id="profile-name"
                 value={displayName}
@@ -367,14 +373,14 @@ export function ProfilePage() {
               />
             </div>
             <div className="space-y-2">
-              <label htmlFor="profile-email" className="text-sm font-medium">Email</label>
+              <label htmlFor="profile-email" className="text-sm font-medium">{t("Email")}</label>
               <Input id="profile-email" value={user?.email ?? ""} disabled />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditOpen(false)}>Cancelar</Button>
+            <Button variant="outline" onClick={() => setEditOpen(false)}>{t("Cancelar")}</Button>
             <Button onClick={handleSaveName} disabled={saving || !displayName.trim()}>
-              {saving ? "Salvando…" : "Salvar"}
+              {saving ? t("Salvando…") : t("Salvar")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -392,7 +398,7 @@ export function ProfilePage() {
       >
         <DialogContent className="sm:max-w-md p-0 gap-0">
           <DialogHeader className="p-6 pb-4">
-            <DialogTitle>Ajustar foto</DialogTitle>
+            <DialogTitle>{t("Ajustar foto")}</DialogTitle>
           </DialogHeader>
           <div className="relative h-72 sm:h-80">
             {cropImage && (
@@ -422,10 +428,10 @@ export function ProfilePage() {
                 setCropImage(null);
               }}
             >
-              Cancelar
+              {t("Cancelar")}
             </Button>
             <Button onClick={handleCropSave} disabled={uploading}>
-              {uploading ? "Salvando..." : "Salvar"}
+              {uploading ? t("Salvando...") : t("Salvar")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -452,11 +458,39 @@ function Section({
       <div className="mb-3 flex items-baseline justify-between gap-4">
         <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
         <Link to={to} className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground">
-          Ver tudo
+          {t("Ver tudo")}
           <ChevronRight className="size-4" />
         </Link>
       </div>
       {empty ? <p className="py-6 text-sm text-muted-foreground">{emptyText}</p> : children}
     </section>
+  );
+}
+
+/** Idioma de títulos, sinopses e trailers (salvo na conta). */
+function LanguageSwitch() {
+  const { language, setLanguage } = useContentLanguage();
+  return (
+    <div
+      role="radiogroup"
+      aria-label={t("Idioma do conteúdo")}
+      title={t("Idioma de títulos, sinopses e trailers")}
+      className="flex rounded-full border p-0.5 text-sm"
+    >
+      {CONTENT_LANGUAGES.map((l) => (
+        <button
+          key={l.value}
+          type="button"
+          role="radio"
+          aria-checked={language === l.value}
+          onClick={() => setLanguage(l.value)}
+          className={`rounded-full px-3.5 py-1.5 transition-colors ${
+            language === l.value ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          {l.label}
+        </button>
+      ))}
+    </div>
   );
 }

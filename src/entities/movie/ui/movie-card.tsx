@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { Star, Tv } from 'lucide-react'
 import { posterUrl } from '@/shared/api/tmdb/client'
 import type { Movie } from '../model/movie.types'
+import { t } from '@/shared/i18n'
 
 interface MovieCardProps {
   movie: Movie & { media_type?: string; name?: string; first_air_date?: string }
@@ -35,7 +36,7 @@ export function MovieCard({ movie, actions, posterOverlay }: MovieCardProps) {
         {isTv && (
           <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-md bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white backdrop-blur-sm">
             <Tv className="size-3" />
-            Série
+            {t('Série')}
           </span>
         )}
         {movie.vote_average > 0 && (

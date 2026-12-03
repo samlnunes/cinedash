@@ -30,6 +30,7 @@ import { useAuthStore } from "@/features/auth";
 import { useThemeStore, resolveEffectiveTheme } from "@/features/theme";
 import { NotificationBell } from "@/features/notifications";
 import { SearchCommand } from "@/features/search";
+import { t } from "@/shared/i18n";
 
 const LOGO_LIGHT = "https://www.slntech.com.br/logo-light.svg";
 const LOGO_DARK = "https://www.slntech.com.br/logo-dark.svg";
@@ -59,12 +60,12 @@ interface NavItem {
 }
 
 const NAV: NavItem[] = [
-  { to: "/", label: "Início", icon: Home },
-  { to: "/explore", label: "Explorar", icon: Compass },
-  { to: "/upcoming", label: "Em breve", icon: CalendarClock },
-  { to: "/watchlist", label: "Minha lista", icon: BookMarked },
-  { to: "/requests", label: "Pedidos", icon: ClipboardList },
-  { to: "/feed", label: "Feed", icon: MessageSquare },
+  { to: "/", label: t("Início"), icon: Home },
+  { to: "/explore", label: t("Explorar"), icon: Compass },
+  { to: "/upcoming", label: t("Em breve"), icon: CalendarClock },
+  { to: "/watchlist", label: t("Minha lista"), icon: BookMarked },
+  { to: "/requests", label: t("Pedidos"), icon: ClipboardList },
+  { to: "/feed", label: t("Feed"), icon: MessageSquare },
 ];
 
 const ADMIN_ITEM: NavItem = {
@@ -145,7 +146,7 @@ export function ProtectedHeader() {
         }`}
       >
         <div className="flex h-16 items-center gap-6 px-4 sm:px-[4%]">
-          <Link to="/" className="shrink-0" aria-label="Início">
+          <Link to="/" className="shrink-0" aria-label={t("Início")}>
             <img
               src={overlay || effective === "dark" ? LOGO_LIGHT : LOGO_DARK}
               alt="CineDash"
@@ -178,7 +179,7 @@ export function ProtectedHeader() {
           <div className="hidden md:block lg:hidden">
             <DropdownMenu>
               <DropdownMenuTrigger className="flex items-center gap-1 text-sm font-semibold outline-none">
-                {current?.label ?? "Navegar"}
+                {current?.label ?? t("Navegar")}
                 <ChevronDown className="size-4" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-48">
@@ -196,7 +197,7 @@ export function ProtectedHeader() {
             <Button
               variant="ghost"
               size="sm"
-              aria-label="Buscar"
+              aria-label={t("Buscar")}
               onClick={() => setSearchOpen(true)}
               className={overlay ? "hover:bg-white/15 hover:text-white" : ""}
             >
@@ -207,7 +208,7 @@ export function ProtectedHeader() {
               <DropdownMenuTrigger asChild>
                 <button
                   className="flex items-center gap-1 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  aria-label="Menu da conta"
+                  aria-label={t("Menu da conta")}
                 >
                   <Avatar className="size-8 rounded-md">
                     <AvatarImage src={avatarUrl} alt={displayName} />
@@ -228,7 +229,7 @@ export function ProtectedHeader() {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => navigate({ to: "/profile" })}>
                   <User className="size-4" />
-                  Perfil
+                  {t("Perfil")}
                 </DropdownMenuItem>
                 {/* No celular, o que não cabe na barra de abas fica aqui */}
                 {navItems
@@ -249,12 +250,12 @@ export function ProtectedHeader() {
                   ) : (
                     <Moon className="size-4" />
                   )}
-                  {effective === "dark" ? "Tema claro" : "Tema escuro"}
+                  {effective === "dark" ? t("Tema claro") : t("Tema escuro")}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleLogout}>
                   <LogOut className="size-4" />
-                  Sair
+                  {t("Sair")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -281,7 +282,7 @@ function MobileTabBar({
 }) {
   return (
     <nav
-      aria-label="Navegação principal"
+      aria-label={t("Navegação principal")}
       className="fixed inset-x-0 bottom-0 z-50 border-t bg-background/95 backdrop-blur-md md:hidden pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="flex h-14 items-stretch">

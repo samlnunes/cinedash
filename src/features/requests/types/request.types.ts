@@ -1,3 +1,4 @@
+import { t } from '@/shared/i18n'
 import type { Database } from '@/lib/database.types'
 
 export type Request = Database['public']['Tables']['requests']['Row']
@@ -7,11 +8,11 @@ export type RequestUpdate = Database['public']['Tables']['requests']['Update']
 export type RequestStatus = Request['status']
 
 export const REQUEST_STATUS_LABELS: Record<RequestStatus, string> = {
-  pending: 'Pendente',
-  approved: 'Aprovado',
-  downloading: 'Baixando',
-  done: 'Concluído',
-  rejected: 'Recusado',
+  pending: t('Pendente'),
+  approved: t('Aprovado'),
+  downloading: t('Baixando'),
+  done: t('Concluído'),
+  rejected: t('Recusado'),
 }
 
 export const REQUEST_STATUS_COLORS: Record<RequestStatus, string> = {

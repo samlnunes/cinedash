@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Movie, PaginatedResponse, TvShow } from "@/entities/movie";
 import { posterUrl } from "@/shared/api/tmdb/client";
 import { CardLogo, detailLink, useHoverPreview } from "./title-preview";
+import { t } from "@/shared/i18n";
 
 /** Item de fileira normalizado (filme ou série). */
 export interface RowItem {
@@ -40,16 +41,16 @@ export function fromMovie(m: Movie): RowItem {
   };
 }
 
-export function fromTv(t: TvShow): RowItem {
+export function fromTv(s: TvShow): RowItem {
   return {
-    key: `tv-${t.id}`,
+    key: `tv-${s.id}`,
     kind: "tv",
-    id: t.id,
-    title: t.name,
-    backdrop: t.backdrop_path,
-    poster: t.poster_path,
-    year: t.first_air_date?.slice(0, 4) || null,
-    rating: t.vote_average,
+    id: s.id,
+    title: s.name,
+    backdrop: s.backdrop_path,
+    poster: s.poster_path,
+    year: s.first_air_date?.slice(0, 4) || null,
+    rating: s.vote_average,
   };
 }
 
@@ -192,7 +193,7 @@ function Rail({ children }: { children: ReactNode }) {
       {canLeft && (
         <button
           type="button"
-          aria-label="Anteriores"
+          aria-label={t("Anteriores")}
           onClick={() => page(-1)}
           className={`${arrow} -left-4 sm:-left-[4vw] sm:w-[4vw] rounded-r-md`}
         >
@@ -209,7 +210,7 @@ function Rail({ children }: { children: ReactNode }) {
       {canRight && (
         <button
           type="button"
-          aria-label="Próximos"
+          aria-label={t("Próximos")}
           onClick={() => page(1)}
           className={`${arrow} -right-4 sm:-right-[4vw] sm:w-[4vw] rounded-l-md`}
         >
@@ -348,7 +349,7 @@ function Top10Card({ item, rank }: { item: RowItem; rank: number }) {
     >
       <Link
         {...detailLink(item)}
-        aria-label={`${rank}º: ${item.title}`}
+        aria-label={t("{rank}º: {title}", { rank, title: item.title })}
         className="group/top flex items-end outline-none"
       >
         <RankNumber rank={rank} />

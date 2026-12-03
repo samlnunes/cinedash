@@ -4,6 +4,7 @@ import { useAuthStore } from '@/features/auth'
 import { useDiscoveryStore } from '@/features/movie-discovery'
 import { useThemeStore } from '@/features/theme'
 import { ProtectedHeader } from '@/widgets/protected-header'
+import { useSyncContentLanguage } from '@/features/content-language'
 
 export const Route = createFileRoute('/_protected')({
   beforeLoad: () => {
@@ -16,6 +17,7 @@ export const Route = createFileRoute('/_protected')({
 })
 
 function ProtectedLayout() {
+  useSyncContentLanguage()
   const userId = useAuthStore((s) => s.user?.id)
 
   useEffect(() => {

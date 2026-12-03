@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { tmdbFetch } from '@/shared/api/tmdb/client'
 import { cn } from '@/shared/lib/cn'
+import { t } from '@/shared/i18n'
 
 /** Cores oficiais da Classificação Indicativa (ClassInd). */
 const STYLES: Record<string, string> = {
@@ -27,7 +28,7 @@ export function AgeRatingBadge({ rating, className }: { rating: string | null | 
   if (!r) return null
   return (
     <span
-      title={r === 'L' ? 'Livre para todos os públicos' : `Não recomendado para menores de ${r} anos`}
+      title={r === 'L' ? t('Livre para todos os públicos') : t('Não recomendado para menores de {n} anos', { n: r })}
       className={cn(
         'inline-flex size-7 shrink-0 items-center justify-center rounded-[4px] text-sm font-extrabold leading-none',
         STYLES[r],

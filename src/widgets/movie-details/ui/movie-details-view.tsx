@@ -10,6 +10,7 @@ import {
 import { AgeRating } from "@/shared/ui/age-rating";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
+import { t } from "@/shared/i18n";
 import type { Movie, WatchProviderCountry } from "@/entities/movie";
 import {
   useMovieDetailsQuery,
@@ -54,10 +55,10 @@ export function MovieDetailsView({ movieId }: MovieDetailsViewProps) {
       <div className="flex flex-col items-center gap-3 py-16 text-center">
         <AlertCircle className="size-10 text-destructive" />
         <p className="text-sm text-muted-foreground">
-          {error?.message ?? "Erro ao carregar detalhes do filme."}
+          {error?.message ?? t("Erro ao carregar detalhes do filme.")}
         </p>
         <Button variant="outline" size="sm" onClick={() => refetch()}>
-          Tentar novamente
+          {t("Tentar novamente")}
         </Button>
       </div>
     );
@@ -107,7 +108,7 @@ export function MovieDetailsView({ movieId }: MovieDetailsViewProps) {
 
       <section className="mt-14 space-y-5">
         <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">
-          Elenco
+          {t("Elenco")}
         </h2>
         <MovieCastList cast={credits?.cast ?? []} />
       </section>
@@ -199,7 +200,7 @@ function HeroSection({
                 rel="noopener noreferrer"
               >
                 <Play className="size-5 fill-current" />
-                Assistir
+                {t("Assistir")}
               </a>
             </Button>
           ) : (
@@ -219,12 +220,12 @@ function HeroSection({
             {inList ? (
               <>
                 <BookmarkCheck className="size-5" />
-                Remover da minha lista
+                {t("Remover da minha lista")}
               </>
             ) : (
               <>
                 <BookmarkPlus className="size-5" />
-                Adicionar à minha lista
+                {t("Adicionar à minha lista")}
               </>
             )}
           </Button>
@@ -235,7 +236,7 @@ function HeroSection({
               onClick={() => setTrailerOpen(true)}
             >
               <Clapperboard className="size-5" />
-              Trailer
+              {t("Trailer")}
             </Button>
           )}
           <Button
@@ -244,7 +245,7 @@ function HeroSection({
             onClick={() => setPostModalOpen(true)}
           >
             <MessageSquare className="size-5" />
-            Compartilhar
+            {t("Compartilhar")}
           </Button>
           <CreatePostModal
             movie={movie}
@@ -285,14 +286,14 @@ function ProvidersAndRating({
       {watchProviders && (
         <div className="space-y-2.5">
           <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-            Onde assistir
+            {t("Onde assistir")}
           </p>
           <MovieWatchProviders providers={watchProviders} />
         </div>
       )}
       <div className="space-y-2.5">
         <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          Sua nota
+          {t("Sua nota")}
         </p>
         <StarRating tmdbId={tmdbId} />
       </div>

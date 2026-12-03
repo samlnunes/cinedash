@@ -1,3 +1,4 @@
+import { t } from '@/shared/i18n'
 import { Play } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { useJellyfinAvailability } from '@/features/jellyfin'
@@ -12,14 +13,14 @@ interface RequestButtonProps {
 /** Botão compacto dos cards: assistir (se já está no servidor) ou pedir com um clique. */
 export function RequestButton({ movie }: RequestButtonProps) {
   const mediaType = movie.media_type === 'tv' ? 'tv' : 'movie'
-  const { data: jellyfin } = useJellyfinAvailability(movie.id)
+  const { data: jellyfin } = useJellyfinAvailability(movie.id, mediaType)
 
-  if (mediaType === 'movie' && jellyfin?.available && jellyfin.jellyfin_id) {
+  if (jellyfin?.available && jellyfin.jellyfin_id) {
     return (
       <Button variant="outline" size="xs" className="w-full" asChild>
         <a href={`${JELLYFIN_URL}/web/index.html#!/details?id=${jellyfin.jellyfin_id}`} target="_blank" rel="noopener noreferrer">
           <Play className="size-3 fill-current" />
-          Assistir
+          {t('Assistir')}
         </a>
       </Button>
     )

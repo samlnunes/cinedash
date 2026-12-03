@@ -6,6 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/ui/dropdown-menu";
+import { t } from "@/shared/i18n";
 
 interface ShareStoryProps {
   title: string;
@@ -229,7 +230,7 @@ async function generateStoryImage({
   ctx.fillText(`${userName}`, W / 2, H - 120);
   ctx.fillStyle = "#3f3f46";
   ctx.font = "24px sans-serif";
-  ctx.fillText("no CineDash", W / 2, H - 80);
+  ctx.fillText(t("no CineDash"), W / 2, H - 80);
 
   return new Promise((resolve) => {
     canvas.toBlob((blob) => resolve(blob!), "image/png");
@@ -325,10 +326,10 @@ export function ShareStoryButton(props: ShareStoryProps) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         <DropdownMenuItem onClick={() => handleShare(true)}>
-          Com comentário
+          {t("Com comentário")}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => handleShare(false)}>
-          Sem comentário
+          {t("Sem comentário")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

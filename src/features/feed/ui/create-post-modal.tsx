@@ -13,6 +13,7 @@ import {
 import { posterUrl } from "@/shared/api/tmdb/client";
 import { useCreatePost } from "../hooks/use-feed";
 import { MentionTextarea } from "./mention-input";
+import { t } from "@/shared/i18n";
 
 interface CreatePostModalProps {
   open: boolean;
@@ -91,7 +92,7 @@ export function CreatePostModal({
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <DialogHeader>
-          <DialogTitle>Compartilhar no feed</DialogTitle>
+          <DialogTitle>{t("Compartilhar no feed")}</DialogTitle>
         </DialogHeader>
 
         <div className="flex gap-3">
@@ -150,7 +151,7 @@ export function CreatePostModal({
         </div>
 
         <MentionTextarea
-          placeholder="O que achou do filme? (opcional)"
+          placeholder={t("O que achou do filme? (opcional)")}
           value={body}
           onChange={setBody}
           onMention={handleMention}
@@ -167,16 +168,16 @@ export function CreatePostModal({
             htmlFor="spoiler"
             className="text-sm text-muted-foreground cursor-pointer"
           >
-            Contém spoiler
+            {t("Contém spoiler")}
           </label>
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancelar
+            {t("Cancelar")}
           </Button>
           <Button onClick={handleSubmit} disabled={createPost.isPending}>
-            {createPost.isPending ? "Publicando..." : "Publicar"}
+            {createPost.isPending ? t("Publicando...") : t("Publicar")}
           </Button>
         </DialogFooter>
       </DialogContent>

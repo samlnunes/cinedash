@@ -13,6 +13,7 @@ import {
   useMarkAsRead,
   useMarkAllAsRead,
 } from '../hooks/use-notifications'
+import { t } from '@/shared/i18n'
 
 export function NotificationBell() {
   const { data: notifications } = useNotifications()
@@ -35,7 +36,7 @@ export function NotificationBell() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80 p-0">
         <div className="flex items-center justify-between px-4 py-3">
-          <p className="text-sm font-semibold">Notificações</p>
+          <p className="text-sm font-semibold">{t('Notificações')}</p>
           {unread > 0 && (
             <Button
               variant="ghost"
@@ -44,7 +45,7 @@ export function NotificationBell() {
               onClick={() => markAllAsRead.mutate()}
             >
               <CheckCheck className="size-3" />
-              Marcar todas
+              {t('Marcar todas')}
             </Button>
           )}
         </div>
@@ -53,7 +54,7 @@ export function NotificationBell() {
         {(!notifications || notifications.length === 0) && (
           <div className="flex flex-col items-center gap-2 py-8 text-muted-foreground">
             <Bell className="size-8 opacity-30" />
-            <p className="text-sm">Nenhuma notificação</p>
+            <p className="text-sm">{t('Nenhuma notificação')}</p>
           </div>
         )}
 
@@ -95,12 +96,12 @@ function formatRelative(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime()
   const minutes = Math.floor(diff / 60000)
 
-  if (minutes < 1) return 'agora'
-  if (minutes < 60) return `${minutes}min atrás`
+  if (minutes < 1) return t('agora')
+  if (minutes < 60) return t('{n}min atrás', { n: minutes })
 
   const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours}h atrás`
+  if (hours < 24) return t('{n}h atrás', { n: hours })
 
   const days = Math.floor(hours / 24)
-  return `${days}d atrás`
+  return t('{n}d atrás', { n: days })
 }

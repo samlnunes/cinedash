@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/features/auth'
+import { t } from '@/shared/i18n'
 
 const feedKeys = {
   all: ['feed'] as const,
@@ -212,7 +213,7 @@ export function usePostLikes(postId: string) {
         hasLiked: data.some((l) => l.user_id === userId),
         users: data.map((l) => ({
           user_id: l.user_id,
-          display_name: (l.profiles as any)?.display_name ?? 'Usuário',
+          display_name: (l.profiles as any)?.display_name ?? t('Usuário'),
           avatar_url: (l.profiles as any)?.avatar_url ?? null,
         })),
       }

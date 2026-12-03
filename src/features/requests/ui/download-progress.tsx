@@ -1,3 +1,4 @@
+import { t } from '@/shared/i18n'
 import type { Request } from '../types/request.types'
 
 interface DownloadProgressProps {
@@ -22,7 +23,7 @@ export function DownloadProgress({ request, className = '' }: DownloadProgressPr
       <div
         className="h-1 flex-1 overflow-hidden rounded-full bg-white/15"
         role="progressbar"
-        aria-label="Progresso do download"
+        aria-label={t('Progresso do download')}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct ?? undefined}
@@ -33,7 +34,7 @@ export function DownloadProgress({ request, className = '' }: DownloadProgressPr
         />
       </div>
       <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-        {pct != null ? `${pctDisplay}%` : 'Baixando'}
+        {pct != null ? `${pctDisplay}%` : t('Baixando')}
         {etaText && ` · ${etaText}`}
       </span>
     </div>
@@ -45,10 +46,10 @@ function formatEta(iso: string | null | undefined): string | null {
   const target = new Date(iso)
   if (Number.isNaN(target.getTime())) return null
   const diffMs = target.getTime() - Date.now()
-  if (diffMs <= 0) return 'quase lá'
+  if (diffMs <= 0) return t('quase lá')
 
   const minutes = Math.round(diffMs / 60_000)
-  if (minutes < 1) return 'menos de 1 min'
+  if (minutes < 1) return t('menos de 1 min')
   if (minutes < 60) return `~${minutes} min`
   const hours = Math.round(minutes / 60)
   if (hours < 24) return `~${hours}h`

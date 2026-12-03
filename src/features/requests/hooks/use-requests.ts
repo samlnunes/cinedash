@@ -57,13 +57,15 @@ export function useCancelRequest() {
   const queryClient = useQueryClient()
 
   return useMutation({
+    // Cancela de verdade (Jellyseerr + Radarr/Sonarr, apagando o arquivo) via
+    // edge function; ela também apaga o pedido daqui.
     mutationFn: async (requestId: string) => {
-      const { error } = await supabase
-        .from('requests')
-        .delete()
-        .eq('id', requestId)
-
+      const { data, error } = await supabase.functions.invoke('jellyseerr-cancel', {
+        body: { request_id: requestId },
+      })
       if (error) throw error
+      if (data?.error) throw new Error(data.error)
+      return data
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: requestKeys.all })

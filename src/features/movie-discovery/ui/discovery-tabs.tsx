@@ -3,10 +3,11 @@ import {
   useDiscoveryStore,
   type DiscoveryTab,
 } from '../model/discovery.store'
+import { t } from '@/shared/i18n'
 
 const TABS: { value: DiscoveryTab; label: string }[] = [
-  { value: 'trending', label: 'Em Alta' },
-  { value: 'popular', label: 'Populares' },
+  { value: 'trending', label: t('Em alta') },
+  { value: 'popular', label: t('Populares') },
 ]
 
 export function DiscoveryTabs() {
@@ -14,14 +15,14 @@ export function DiscoveryTabs() {
 
   return (
     <div className="flex gap-1">
-      {TABS.map((t) => (
+      {TABS.map((item) => (
         <Button
-          key={t.value}
-          variant={tab === t.value ? 'default' : 'outline'}
+          key={item.value}
+          variant={tab === item.value ? 'default' : 'outline'}
           size="sm"
-          onClick={() => setTab(t.value)}
+          onClick={() => setTab(item.value)}
         >
-          {t.label}
+          {item.label}
         </Button>
       ))}
     </div>

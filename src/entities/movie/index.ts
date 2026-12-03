@@ -38,4 +38,4 @@ export type {
 } from './model/movie.types'
 
 export { movieKeys, movieQueries } from './api/movie.queries'
-export { selectTrailer, VIDEO_LANGUAGE_PARAMS } from './lib/select-trailer'
+export { rankTrailers, selectTrailer, VIDEO_LANGUAGE_PARAMS } from './lib/select-trailer'

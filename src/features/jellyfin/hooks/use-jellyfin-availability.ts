@@ -16,15 +16,26 @@ export interface RecentJellyfinMovie {
 }
 
 interface JellyfinLibraryData {
+  /** tmdbId → jellyfinId */
   movies: Record<string, string>
+  /** tmdbId → jellyfinId (séries; vazio se a função jellyfin-series não existir) */
+  tv: Record<string, string>
   recent: RecentJellyfinMovie[]
 }
 
 async function fetchJellyfinLibrary(): Promise<JellyfinLibraryData> {
-  const { data, error } = await supabase.functions.invoke('jellyfin-list-all')
+  const [movies, series] = await Promise.all([
+    supabase.functions.invoke('jellyfin-list-all'),
+    // Séries vêm de outra função; se ela falhar, o resto segue funcionando.
+    supabase.functions.invoke('jellyfin-series').catch(() => ({ data: null, error: true })),
+  ])
 
-  if (error) throw error
-  return { movies: data.movies, recent: data.recent ?? [] }
+  if (movies.error) throw movies.error
+  return {
+    movies: movies.data.movies,
+    tv: (!series.error && series.data?.tv) || {},
+    recent: movies.data.recent ?? [],
+  }
 }
 
 export function useJellyfinLibrary() {
@@ -35,12 +46,16 @@ export function useJellyfinLibrary() {
   })
 }
 
-export function useJellyfinAvailability(tmdbId: number): { data: JellyfinResult | undefined; isLoading: boolean } {
+export function useJellyfinAvailability(
+  tmdbId: number,
+  kind: 'movie' | 'tv' = 'movie',
+): { data: JellyfinResult | undefined; isLoading: boolean } {
   const { data: library, isLoading } = useJellyfinLibrary()
 
   if (!library) return { data: undefined, isLoading }
 
-  const jellyfinId = library.movies[String(tmdbId)]
+  // Filme e série podem ter o mesmo id numérico no TMDB: cada um no seu mapa.
+  const jellyfinId = (kind === 'tv' ? library.tv : library.movies)[String(tmdbId)]
   return {
     data: jellyfinId
       ? { available: true, jellyfin_id: jellyfinId }

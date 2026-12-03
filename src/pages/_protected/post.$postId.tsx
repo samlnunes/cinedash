@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, MessageSquare } from "lucide-react";
 import { PostCard, usePost } from "@/features/feed";
+import { t } from "@/shared/i18n";
 
 export const Route = createFileRoute("/_protected/post/$postId")({
   component: PostPage,
@@ -31,7 +32,7 @@ function PostPage() {
               <MessageSquare className="size-8 text-muted-foreground" />
             </span>
             <p className="text-base text-muted-foreground">
-              Essa publicação não existe mais.
+              {t("Essa publicação não existe mais.")}
             </p>
           </div>
         )}

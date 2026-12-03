@@ -14,8 +14,10 @@ import { Button } from "@/shared/ui/button";
 import { AgeRatingBadge } from "@/shared/ui/age-rating";
 import { PREVIEW_EVENT } from "./title-preview";
 import { canPlayWithSound, readSoundPref, writeSoundPref } from "@/shared/lib/sound-pref";
+import { tmdbLanguageParams, youtubeLanguageParams } from "@/shared/lib/content-language";
 import type { RecentJellyfinMovie } from "@/features/jellyfin";
-import { selectTrailer, VIDEO_LANGUAGE_PARAMS } from "@/entities/movie";
+import { rankTrailers } from "@/entities/movie";
+import { t } from "@/shared/i18n";
 
 const JELLYFIN_URL = import.meta.env.VITE_JELLYFIN_URL;
 const IMAGE_BASE = import.meta.env.VITE_TMDB_IMAGE_BASE;
@@ -46,16 +48,15 @@ interface BillboardData {
   runtime: number | null;
   genres: Array<{ id: number; name: string }>;
   logo: TmdbLogo | null;
-  trailerKey: string | null;
+  /** Trailers em ordem de preferência (se um não tocar, tenta o próximo). */
+  trailerKeys: string[];
   certification: string | null;
 }
 
 async function fetchBillboard(tmdbId: string): Promise<BillboardData> {
   const params = new URLSearchParams({
-    language: "pt-BR",
     append_to_response: "images,videos,release_dates",
-    include_image_language: "pt,en,null",
-    include_video_language: VIDEO_LANGUAGE_PARAMS.include_video_language,
+    ...tmdbLanguageParams(),
   });
   const res = await fetch(
     `https://api.themoviedb.org/3/movie/${tmdbId}?${params}`,
@@ -78,7 +79,7 @@ async function fetchBillboard(tmdbId: string): Promise<BillboardData> {
     runtime: d.runtime ?? null,
     genres: d.genres ?? [],
     logo,
-    trailerKey: selectTrailer(d.videos?.results ?? [])?.key ?? null,
+    trailerKeys: rankTrailers(d.videos?.results ?? []).map((v) => v.key),
     certification:
       (d.release_dates?.results ?? [])
         .find((r: { iso_3166_1: string }) => r.iso_3166_1 === "BR")
@@ -174,6 +175,10 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
   const unmuteProbeUntilRef = useRef(0);
   const muteButtonRef = useRef<HTMLButtonElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  // Qual dos trailers do slide está sendo tentado. Alguns vídeos o YouTube
+  // não deixa tocar embutido (idade, região, dono bloqueou): pula para o próximo.
+  const [trailerIdx, setTrailerIdx] = useState(0);
+  const trailerKey = data?.trailerKeys[trailerIdx] ?? null;
 
   const goTo = useCallback(
     (dir: "prev" | "next") =>
@@ -189,10 +194,25 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
     setTrailerPlaying(false);
     setMuted(true);
     soundAppliedRef.current = false;
-    if (!canTrailer || !data?.trailerKey) return;
-    const t = setTimeout(() => setTrailerArmed(true), TRAILER_DELAY_MS);
-    return () => clearTimeout(t);
-  }, [current, canTrailer, data?.trailerKey]);
+    setTrailerIdx(0);
+    if (!canTrailer || !data?.trailerKeys.length) return;
+    const timer = setTimeout(() => setTrailerArmed(true), TRAILER_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [current, canTrailer, data?.trailerKeys]);
+
+  // Trailer que não tocou: tenta o próximo; acabaram as opções, fica a arte.
+  const skipTrailer = useCallback(() => {
+    setTrailerPlaying(false);
+    soundAppliedRef.current = false;
+    setTrailerIdx((i) => {
+      if (i + 1 >= (data?.trailerKeys.length ?? 0)) {
+        setTrailerArmed(false);
+        return i;
+      }
+      return i + 1;
+    });
+  }, [data?.trailerKeys]);
+
 
   // Eventos do player do YouTube (sem carregar a IFrame API inteira)
   useEffect(() => {
@@ -215,6 +235,11 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
       // Estado real do som, informado pelo próprio player (o navegador pode
       // manter mudo mesmo depois do unMute).
       if (typeof msg?.info?.muted === "boolean") setMuted(msg.info.muted);
+      // Erro do player (vídeo indisponível/proibido embutido): próximo trailer.
+      if (msg?.event === "onError") {
+        skipTrailer();
+        return;
+      }
       if (state === 1) {
         setTrailerPlaying(true);
 
@@ -254,7 +279,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [trailerArmed, goTo, ytCommand]);
+  }, [trailerArmed, goTo, ytCommand, skipTrailer]);
 
   // Trailer mudo só porque o navegador barrou o som: liga no primeiro
   // clique/tecla em qualquer lugar da página (menos no próprio botão de som).
@@ -306,6 +331,13 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
     ytCommand(inView && pageVisible && !previewOpen ? "playVideo" : "pauseVideo");
   }, [inView, pageVisible, previewOpen, trailerArmed, ytCommand]);
 
+  // Sem começar em 10s (vídeo bloqueado sem avisar): também pula.
+  useEffect(() => {
+    if (!trailerArmed || trailerPlaying || !inView || !pageVisible || previewOpen) return;
+    const timer = setTimeout(skipTrailer, 10_000);
+    return () => clearTimeout(timer);
+  }, [trailerArmed, trailerPlaying, trailerKey, inView, pageVisible, previewOpen, skipTrailer]);
+
   // Como na Netflix: com o trailer rodando, a sinopse some depois de um
   // tempo sem mexer o mouse e volta quando ele se mexe.
   const [overviewIdle, setOverviewIdle] = useState(false);
@@ -352,7 +384,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
   const year = data?.year ?? movie.year;
   const rating = data?.rating ?? movie.rating;
   const runtime = data?.runtime
-    ? `${Math.floor(data.runtime / 60)}h ${data.runtime % 60}min`
+    ? t("{h}h {m}min", { h: Math.floor(data.runtime / 60), m: data.runtime % 60 })
     : null;
   const ytParams = new URLSearchParams({
     autoplay: "1",
@@ -364,18 +396,16 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
     iv_load_policy: "3",
     disablekb: "1",
     enablejsapi: "1",
-    // trailer em inglês: legenda em português quando o YouTube tiver
-    cc_load_policy: "1",
-    cc_lang_pref: "pt",
-    hl: "pt-BR",
+    // idioma do player/legenda conforme o idioma de conteúdo
+    ...youtubeLanguageParams(),
     origin: typeof window !== "undefined" ? window.location.origin : "",
   });
 
   return (
     <section
       ref={sectionRef}
-      aria-roledescription="carrossel"
-      aria-label="Adicionados recentemente ao servidor"
+      aria-roledescription={t("carrossel")}
+      aria-label={t("Adicionados recentemente ao servidor")}
       tabIndex={0}
       className={`group/hero relative left-1/2 -ml-[50vw] w-screen -mt-[5.5rem] mb-4 overflow-hidden outline-none [container-type:size] h-[75svh] min-h-[440px] md:h-[100svh] md:min-h-[520px]`}
       onMouseEnter={() => setPaused(true)}
@@ -419,12 +449,12 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
         })}
 
         {/* Trailer por cima da arte; só aparece quando já está tocando (sem tela preta) */}
-        {trailerArmed && data?.trailerKey && (
+        {trailerArmed && trailerKey && (
           <iframe
             ref={iframeRef}
-            key={`${movie.tmdb_id}-${data.trailerKey}`}
-            src={`https://www.youtube-nocookie.com/embed/${data.trailerKey}?${ytParams}`}
-            title={`Trailer de ${title}`}
+            key={`${movie.tmdb_id}-${trailerKey}`}
+            src={`https://www.youtube-nocookie.com/embed/${trailerKey}?${ytParams}`}
+            title={t("Trailer de {title}", { title })}
             allow="autoplay; encrypted-media"
             tabIndex={-1}
             onLoad={() =>
@@ -464,7 +494,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
             >
               <AgeRatingBadge rating={data?.certification} />
               {[
-                "Filme",
+                t("Filme"),
                 data?.genres?.[0]?.name,
                 year ? String(year) : null,
                 runtime,
@@ -511,7 +541,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
                   rel="noopener noreferrer"
                 >
                   <Play className="size-6 fill-current" />
-                  Assistir
+                  {t("Assistir")}
                 </a>
               </Button>
               <Button
@@ -521,7 +551,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
                 asChild
               >
                 <Link to="/movie/$movieId" params={{ movieId: movie.tmdb_id }}>
-                  Mais informações
+                  {t("Mais informações")}
                 </Link>
               </Button>
             </div>
@@ -549,7 +579,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
             type="button"
             ref={muteButtonRef}
             onClick={toggleMute}
-            aria-label={muted ? "Ativar som do trailer" : "Desativar som do trailer"}
+            aria-label={muted ? t("Ativar som do trailer") : t("Desativar som do trailer")}
             className="absolute right-4 top-24 sm:right-[4%] md:top-28 z-20 flex size-10 md:size-11 items-center justify-center rounded-full bg-black/30 text-white backdrop-blur-sm transition hover:bg-white/20"
           >
             {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
@@ -561,7 +591,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
           <>
             <button
               type="button"
-              aria-label="Filme anterior"
+              aria-label={t("Filme anterior")}
               onClick={() => goTo("prev")}
               className="pointer-events-none absolute left-0 top-[38%] z-20 hidden md:flex h-28 w-14 -translate-y-1/2 items-center justify-center rounded-md bg-gradient-to-r from-black/40 to-transparent text-white opacity-0 transition-opacity group-hover/hero:pointer-events-auto group-hover/hero:opacity-100 group-focus-within/hero:pointer-events-auto group-focus-within/hero:opacity-100"
             >
@@ -569,7 +599,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
             </button>
             <button
               type="button"
-              aria-label="Próximo filme"
+              aria-label={t("Próximo filme")}
               onClick={() => goTo("next")}
               className="pointer-events-none absolute right-0 top-[38%] z-20 hidden md:flex h-28 w-14 -translate-y-1/2 items-center justify-center rounded-md bg-gradient-to-l from-black/40 to-transparent text-white opacity-0 transition-opacity group-hover/hero:pointer-events-auto group-hover/hero:opacity-100 group-focus-within/hero:pointer-events-auto group-focus-within/hero:opacity-100"
             >
@@ -586,7 +616,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
             <button
               key={m.tmdb_id}
               type="button"
-              aria-label={`Ir para ${queries[i]?.data?.title ?? m.title}`}
+              aria-label={t("Ir para {title}", { title: queries[i]?.data?.title ?? m.title })}
               aria-current={i === current}
               onClick={() => setCurrent(i)}
               className="group/dot flex h-6 items-center px-1"
@@ -661,7 +691,7 @@ function addedLabel(iso?: string | null) {
   if (!iso) return null
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000)
   if (Number.isNaN(days) || days < 0 || days > 7) return null
-  if (days === 0) return "Chegou hoje no servidor"
-  if (days === 1) return "Chegou ontem no servidor"
-  return `Chegou há ${days} dias no servidor`
+  if (days === 0) return t("Chegou hoje no servidor")
+  if (days === 1) return t("Chegou ontem no servidor")
+  return t("Chegou há {n} dias no servidor", { n: days })
 }

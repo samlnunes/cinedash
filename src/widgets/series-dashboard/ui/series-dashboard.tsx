@@ -5,6 +5,7 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { MovieCardSkeleton, TvCard, type TvShow } from '@/entities/movie'
 import { getTrendingTv, getPopularTv, searchTv } from '@/entities/movie/api/movie.api'
+import { t } from '@/shared/i18n'
 
 type Tab = 'trending' | 'popular'
 
@@ -29,9 +30,9 @@ export function SeriesDashboard() {
         <div>
           <div className="flex items-center gap-2">
             <Tv className="size-6 text-blue-500" />
-            <h1 className="text-3xl font-bold tracking-tight">Séries</h1>
+            <h1 className="text-3xl font-bold tracking-tight">{t('Séries')}</h1>
           </div>
-          <p className="text-muted-foreground">Explore séries em alta e populares.</p>
+          <p className="text-muted-foreground">{t('Explore séries em alta e populares.')}</p>
         </div>
         <div className="flex rounded-lg border bg-muted p-0.5">
           <Button
@@ -39,14 +40,14 @@ export function SeriesDashboard() {
             size="sm"
             onClick={() => { setTab('trending'); setQuery(''); setPage(1) }}
           >
-            Em alta
+            {t('Em alta')}
           </Button>
           <Button
             variant={tab === 'popular' && !isSearching ? 'default' : 'ghost'}
             size="sm"
             onClick={() => { setTab('popular'); setQuery(''); setPage(1) }}
           >
-            Populares
+            {t('Populares')}
           </Button>
         </div>
       </div>
@@ -54,7 +55,7 @@ export function SeriesDashboard() {
       <div className="relative">
         <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          placeholder="Buscar séries..."
+          placeholder={t('Buscar séries...')}
           value={query}
           onChange={(e) => { setQuery(e.target.value); setPage(1) }}
           className="pl-9"
@@ -85,7 +86,7 @@ export function SeriesDashboard() {
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page <= 1}
               >
-                Anterior
+                {t('Anterior')}
               </Button>
               <span className="text-sm text-muted-foreground">{page} / {data.total_pages}</span>
               <Button
@@ -94,7 +95,7 @@ export function SeriesDashboard() {
                 onClick={() => setPage((p) => p + 1)}
                 disabled={page >= data.total_pages}
               >
-                Próxima
+                {t('Próxima')}
               </Button>
             </div>
           )}
@@ -104,7 +105,7 @@ export function SeriesDashboard() {
       {data && data.results.length === 0 && (
         <div className="flex flex-col items-center gap-3 py-16 text-center">
           <Tv className="size-10 text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">Nenhuma série encontrada.</p>
+          <p className="text-sm text-muted-foreground">{t('Nenhuma série encontrada.')}</p>
         </div>
       )}
     </div>

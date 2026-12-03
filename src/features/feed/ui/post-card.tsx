@@ -25,6 +25,7 @@ import {
 } from "../hooks/use-feed";
 import { ShareStoryButton } from "./share-story";
 import { MentionInput } from "./mention-input";
+import { t, uiLocale } from "@/shared/i18n";
 
 interface PostCardProps {
   post: {
@@ -47,23 +48,23 @@ interface PostCardProps {
 function formatRelative(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
   const minutes = Math.floor(diff / 60000);
-  if (minutes < 1) return "agora";
-  if (minutes < 60) return `há ${minutes} min`;
+  if (minutes < 1) return t("agora");
+  if (minutes < 60) return t("há {n} min", { n: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `há ${hours} h`;
+  if (hours < 24) return t("há {n} h", { n: hours });
   const days = Math.floor(hours / 24);
-  if (days === 1) return "ontem";
-  if (days < 7) return `há ${days} dias`;
+  if (days === 1) return t("ontem");
+  if (days < 7) return t("há {n} dias", { n: days });
   const weeks = Math.floor(days / 7);
-  if (days < 30) return weeks === 1 ? "há 1 semana" : `há ${weeks} semanas`;
+  if (days < 30) return weeks === 1 ? t("há 1 semana") : t("há {n} semanas", { n: weeks });
   const months = Math.floor(days / 30);
-  if (months < 12) return months === 1 ? "há 1 mês" : `há ${months} meses`;
+  if (months < 12) return months === 1 ? t("há 1 mês") : t("há {n} meses", { n: months });
   const years = Math.floor(days / 365);
-  return years <= 1 ? "há 1 ano" : `há ${years} anos`;
+  return years <= 1 ? t("há 1 ano") : t("há {n} anos", { n: years });
 }
 
 function formatFullDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleString("pt-BR", {
+  return new Date(dateStr).toLocaleString(uiLocale(), {
     dateStyle: "long",
     timeStyle: "short",
   });
@@ -129,7 +130,7 @@ export function PostCard({ post, defaultShowComments = false }: PostCardProps) {
             <p className="min-w-0 flex-1 text-[15px] leading-snug">
               <span className="font-semibold">{profile?.display_name}</span>{" "}
               <span className="text-muted-foreground">
-                {post.rating != null && post.rating > 0 ? "avaliou" : "comentou"}
+                {post.rating != null && post.rating > 0 ? t("avaliou") : t("comentou")}
               </span>
               <span className="text-muted-foreground"> · </span>
               {/* Como no Twitter: a data leva para a página da publicação */}
@@ -150,8 +151,8 @@ export function PostCard({ post, defaultShowComments = false }: PostCardProps) {
                 className="-mt-1 text-muted-foreground opacity-60 hover:bg-destructive/10 hover:text-destructive hover:opacity-100"
                 onClick={() => deletePost.mutate(post.id)}
                 disabled={deletePost.isPending}
-                aria-label="Excluir publicação"
-                title="Excluir publicação"
+                aria-label={t("Excluir publicação")}
+                title={t("Excluir publicação")}
               >
                 <Trash2 className="size-4" />
               </Button>
@@ -168,7 +169,7 @@ export function PostCard({ post, defaultShowComments = false }: PostCardProps) {
               >
                 <EyeOff className="size-4 shrink-0 text-destructive" />
                 <span className="text-sm font-medium text-destructive">
-                  Contém spoiler — toque para revelar
+                  {t("Contém spoiler — toque para revelar")}
                 </span>
               </button>
             ) : (
@@ -179,7 +180,7 @@ export function PostCard({ post, defaultShowComments = false }: PostCardProps) {
           <button
             type="button"
             onClick={goToDetails}
-            aria-label={`Abrir detalhes de ${post.title}`}
+            aria-label={t("Abrir detalhes de {title}", { title: post.title })}
             className="group/media relative block aspect-[16/8] w-full cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-muted text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {backdropLoading ? (
@@ -216,7 +217,7 @@ export function PostCard({ post, defaultShowComments = false }: PostCardProps) {
                 {post.rating != null && post.rating > 0 && (
                   <div
                     className="mt-1.5 flex items-center gap-2"
-                    aria-label={`Nota ${post.rating} de 5`}
+                    aria-label={t("Nota {n} de 5", { n: post.rating })}
                   >
                     <div className="flex items-center gap-0.5" aria-hidden>
                       {[1, 2, 3, 4, 5].map((v) => (
@@ -265,7 +266,7 @@ export function PostCard({ post, defaultShowComments = false }: PostCardProps) {
             className={`size-4 transition-transform active:scale-125 ${likes?.hasLiked ? "fill-red-500" : ""}`}
           />
           <span className="tabular-nums">{likes?.count || 0}</span>
-          <span className="sr-only">curtidas</span>
+          <span className="sr-only">{t("curtidas")}</span>
         </Button>
         <Button
           variant="ghost"
@@ -280,7 +281,7 @@ export function PostCard({ post, defaultShowComments = false }: PostCardProps) {
         >
           <MessageCircle className="size-4" />
           <span className="tabular-nums">{comments?.length || 0}</span>
-          <span className="sr-only">comentários</span>
+          <span className="sr-only">{t("comentários")}</span>
         </Button>
         <div className="ml-auto">
           <ShareStoryButton
@@ -299,18 +300,18 @@ export function PostCard({ post, defaultShowComments = false }: PostCardProps) {
         <Dialog>
           <DialogTrigger asChild>
             <button className="block pl-14 pt-1 text-left text-sm text-muted-foreground hover:text-foreground hover:underline sm:pl-[3.75rem]">
-              Curtido por{" "}
+              {t("Curtido por")}{" "}
               <span className="font-semibold text-foreground">
                 {likes!.users[0]?.display_name}
               </span>
               {likes!.count > 1 && (
                 <>
                   {" "}
-                  e{" "}
+                  {t("e")}{" "}
                   <span className="font-semibold text-foreground">
                     {likes!.count - 1 === 1
-                      ? "outra pessoa"
-                      : `outras ${likes!.count - 1} pessoas`}
+                      ? t("outra pessoa")
+                      : t("outras {n} pessoas", { n: likes!.count - 1 })}
                   </span>
                 </>
               )}
@@ -318,7 +319,7 @@ export function PostCard({ post, defaultShowComments = false }: PostCardProps) {
           </DialogTrigger>
           <DialogContent className="max-w-xs">
             <DialogHeader>
-              <DialogTitle>Curtidas</DialogTitle>
+              <DialogTitle>{t("Curtidas")}</DialogTitle>
             </DialogHeader>
             <div className="space-y-3 max-h-60 overflow-y-auto">
               {likes!.users.map((u) => (
@@ -364,7 +365,7 @@ function ExpandableText({ text }: { text: string }) {
           onClick={() => setExpanded(!expanded)}
           className="mt-1 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
-          {expanded ? "ver menos" : "ver mais"}
+          {expanded ? t("ver menos") : t("ver mais")}
         </button>
       )}
     </div>
@@ -499,7 +500,7 @@ function CommentsSection({
               }
               className="text-[11px] text-muted-foreground hover:text-foreground"
             >
-              Responder
+              {t("Responder")}
             </button>
             {isOwner && (
               <button
@@ -508,7 +509,7 @@ function CommentsSection({
                 }
                 className="text-[11px] text-muted-foreground hover:text-destructive"
               >
-                Excluir
+                {t("Excluir")}
               </button>
             )}
           </div>
@@ -531,7 +532,7 @@ function CommentsSection({
       {replyTo && (
         <div className="flex items-center gap-1 text-xs text-muted-foreground">
           <span>
-            Respondendo a <strong>{replyTo.name}</strong>
+            {t("Respondendo a")} <strong>{replyTo.name}</strong>
           </span>
           <button
             onClick={() => setReplyTo(null)}
@@ -549,7 +550,9 @@ function CommentsSection({
           onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
           onMention={handleMention}
           placeholder={
-            replyTo ? `Responder ${replyTo.name}...` : "Escrever comentário..."
+            replyTo
+              ? t("Responder {name}...", { name: replyTo.name })
+              : t("Escrever comentário...")
           }
         />
         <Button
@@ -558,7 +561,7 @@ function CommentsSection({
           onClick={handleSubmit}
           disabled={!text.trim() || addComment.isPending}
         >
-          Enviar
+          {t("Enviar")}
         </Button>
       </div>
     </div>

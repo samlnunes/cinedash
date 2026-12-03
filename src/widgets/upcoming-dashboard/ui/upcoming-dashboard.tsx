@@ -7,6 +7,7 @@ import { PageHeader } from '@/shared/ui/page-header'
 import { posterUrl } from '@/shared/api/tmdb/client'
 import { movieQueries, type Movie } from '@/entities/movie'
 import { RequestButton } from '@/features/requests'
+import { t, uiLocale } from '@/shared/i18n'
 
 // Mesma grade da "Minha lista", para as páginas conversarem entre si.
 const GRID =
@@ -24,8 +25,8 @@ export function UpcomingDashboard() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Em breve"
-        subtitle="Filmes que ainda não estrearam. Peça agora e ele chega ao servidor assim que lançar."
+        title={t('Em breve')}
+        subtitle={t('Filmes que ainda não estrearam. Peça agora e ele chega ao servidor assim que lançar.')}
       />
 
       {isLoading && (
@@ -49,20 +50,20 @@ export function UpcomingDashboard() {
           </div>
 
           {data.total_pages > 1 && (
-            <nav className="flex items-center justify-center gap-3 pt-2" aria-label="Paginação">
+            <nav className="flex items-center justify-center gap-3 pt-2" aria-label={t('Paginação')}>
               <Button variant="outline" onClick={() => goTo(Math.max(1, page - 1))} disabled={page <= 1}>
                 <ChevronLeft className="size-4" />
-                Anterior
+                {t('Anterior')}
               </Button>
               <span className="min-w-16 text-center text-sm tabular-nums text-muted-foreground">
-                {page} de {data.total_pages}
+                {t('{page} de {total}', { page, total: data.total_pages })}
               </span>
               <Button
                 variant="outline"
                 onClick={() => goTo(Math.min(data.total_pages, page + 1))}
                 disabled={page >= data.total_pages}
               >
-                Próxima
+                {t('Próxima')}
                 <ChevronRight className="size-4" />
               </Button>
             </nav>
@@ -77,10 +78,10 @@ function releaseLabel(date: string | undefined) {
   if (!date) return null
   const d = new Date(`${date}T12:00:00`)
   const days = Math.ceil((d.getTime() - Date.now()) / 86_400_000)
-  const day = d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '')
-  if (days <= 0) return { day, rel: 'Já estreou' }
-  if (days === 1) return { day, rel: 'Amanhã' }
-  if (days < 30) return { day, rel: `Em ${days} dias` }
+  const day = d.toLocaleDateString(uiLocale(), { day: '2-digit', month: 'short' }).replace('.', '')
+  if (days <= 0) return { day, rel: t('Já estreou') }
+  if (days === 1) return { day, rel: t('Amanhã') }
+  if (days < 30) return { day, rel: t('Em {n} dias', { n: days }) }
   return { day, rel: d.getFullYear() !== new Date().getFullYear() ? String(d.getFullYear()) : null }
 }
 

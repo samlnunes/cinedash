@@ -5,6 +5,7 @@ import { Button } from '@/shared/ui/button'
 import { PageHeader } from '@/shared/ui/page-header'
 import { useWatchlist, WatchlistCard } from '@/features/watchlist'
 import { useAuthStore } from '@/features/auth'
+import { t } from '@/shared/i18n'
 
 const GRID =
   'grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7'
@@ -29,20 +30,22 @@ export function WatchlistDashboard() {
   return (
     <div className="space-y-10">
       <PageHeader
-        title="Minha Lista"
+        title={t('Minha lista')}
         subtitle={
           isLoading
-            ? 'Carregando sua lista...'
+            ? t('Carregando sua lista...')
             : count === 0
-              ? 'Sua lista está vazia. Adicione filmes a partir do Dashboard de Descoberta.'
-              : `${count} ${count === 1 ? 'título' : 'títulos'} para assistir.`
+              ? t('Sua lista está vazia. Adicione filmes a partir do Dashboard de Descoberta.')
+              : count === 1
+                ? t('{n} título para assistir.', { n: count })
+                : t('{n} títulos para assistir.', { n: count })
         }
         actions={
           count > 0 &&
           shareUrl && (
             <Button variant="outline" onClick={handleShare} aria-live="polite">
               {copied ? <Check className="size-4" /> : <Share2 className="size-4" />}
-              {copied ? 'Link copiado!' : 'Compartilhar lista'}
+              {copied ? t('Link copiado!') : t('Compartilhar lista')}
             </Button>
           )
         }
@@ -67,16 +70,16 @@ export function WatchlistDashboard() {
           </span>
           <div className="space-y-1">
             <p className="font-heading text-xl font-semibold">
-              Nenhum título por aqui ainda
+              {t('Nenhum título por aqui ainda')}
             </p>
             <p className="text-muted-foreground">
-              Salve filmes e séries para assistir depois.
+              {t('Salve filmes e séries para assistir depois.')}
             </p>
           </div>
           <Button asChild size="lg" className="mt-2">
             <Link to="/">
               <Compass className="size-4" />
-              Descobrir títulos
+              {t('Descobrir títulos')}
             </Link>
           </Button>
         </div>

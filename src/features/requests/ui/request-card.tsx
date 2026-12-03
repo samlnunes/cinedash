@@ -1,3 +1,5 @@
+import { t, uiLocale } from '@/shared/i18n'
+import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { posterUrl, tmdbFetch } from '@/shared/api/tmdb/client'
@@ -6,16 +8,29 @@ import type { Request } from '../types/request.types'
 import { useCancelRequest } from '../hooks/use-requests'
 import { isRequestStuck } from '../lib/request-health'
 import { DownloadProgress } from './download-progress'
+import { Avatar, AvatarFallback, AvatarImage } from '@/shared/ui/avatar'
+
+export interface Requester {
+  display_name: string | null
+  avatar_url: string | null
+}
 
 interface RequestCardProps {
   request: Request
+  /** Quem pediu (só no admin). `undefined` = não mostrar. */
+  requester?: Requester | null
+  /**
+   * own: quem pediu cancela o próprio pedido enquanto não chegou.
+   * admin: cancela qualquer pedido, em qualquer etapa (apaga o arquivo).
+   */
+  cancelMode?: 'own' | 'admin'
 }
 
 function shortDate(iso: string) {
   const d = new Date(iso)
   const sameYear = d.getFullYear() === new Date().getFullYear()
   return d
-    .toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) })
+    .toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) })
     .replace('.', '')
 }
 
@@ -23,17 +38,17 @@ function shortDate(iso: string) {
 function statusText(request: Request, stuck: boolean) {
   switch (request.status) {
     case 'pending':
-      return { text: 'Aguardando aprovação', tone: 'text-muted-foreground' }
+      return { text: t('Aguardando aprovação'), tone: 'text-muted-foreground' }
     case 'approved':
       return stuck
-        ? { text: 'Procurando', tone: 'text-amber-400' }
-        : { text: 'Na fila', tone: 'text-muted-foreground' }
+        ? { text: t('Procurando'), tone: 'text-amber-400' }
+        : { text: t('Na fila'), tone: 'text-muted-foreground' }
     case 'downloading':
-      return { text: 'Baixando', tone: 'text-foreground' }
+      return { text: t('Baixando'), tone: 'text-foreground' }
     case 'done':
-      return { text: 'Disponível', tone: 'text-emerald-400' }
+      return { text: t('Disponível'), tone: 'text-emerald-400' }
     case 'rejected':
-      return { text: 'Recusado', tone: 'text-red-400' }
+      return { text: t('Recusado'), tone: 'text-red-400' }
   }
 }
 
@@ -48,7 +63,7 @@ function useBackdrop(kind: 'movie' | 'tv', id: number) {
 }
 
 /** Linha de pedido: arte grande com a logo, título, detalhes e o status em texto. */
-export function RequestCard({ request }: RequestCardProps) {
+export function RequestCard({ request, requester, cancelMode = 'own' }: RequestCardProps) {
   const cancel = useCancelRequest()
   const isTv = request.media_type === 'tv'
   const stuck = isRequestStuck(request)
@@ -98,10 +113,26 @@ export function RequestCard({ request }: RequestCardProps) {
           <span className={`shrink-0 text-sm ${status.tone}`}>{status.text}</span>
         </div>
 
-        <p className="text-sm text-muted-foreground">
-          {[request.year, isTv ? 'Série' : 'Filme', `pedido em ${shortDate(request.created_at)}`]
-            .filter(Boolean)
-            .join(' · ')}
+        <p className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+          {requester !== undefined && (
+            <>
+              <Avatar className="size-5 shrink-0">
+                <AvatarImage src={requester?.avatar_url ?? undefined} />
+                <AvatarFallback className="text-[10px]">
+                  {(requester?.display_name ?? '?')[0]}
+                </AvatarFallback>
+              </Avatar>
+              <span className="truncate font-medium text-foreground/85">
+                {requester?.display_name ?? t('Alguém')}
+              </span>
+              <span aria-hidden>·</span>
+            </>
+          )}
+          <span className="truncate">
+            {[request.year, isTv ? t('Série') : t('Filme'), t('pedido em {date}', { date: shortDate(request.created_at) })]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
         </p>
 
         {request.status === 'downloading' && (
@@ -110,26 +141,66 @@ export function RequestCard({ request }: RequestCardProps) {
 
         {stuck && (
           <p className="text-sm text-amber-400/90">
-            Sem versão para baixar ainda. O admin foi avisado.
+            {t('Sem versão para baixar ainda. O admin foi avisado.')}
           </p>
         )}
         {request.admin_note && (
           <p className="text-sm text-muted-foreground">
-            <span className="text-foreground/80">Admin:</span> {request.admin_note}
+            <span className="text-foreground/80">{t('Admin:')}</span> {request.admin_note}
           </p>
         )}
 
-        {request.status === 'pending' && (
-          <button
-            type="button"
-            onClick={() => cancel.mutate(request.id)}
-            disabled={cancel.isPending}
-            className="mt-1 self-start text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline disabled:opacity-50"
-          >
-            Cancelar pedido
-          </button>
+        {(cancelMode === 'admin' || (request.status !== 'done' && request.status !== 'rejected')) && (
+          <CancelLink
+            onConfirm={() => cancel.mutate(request.id)}
+            pending={cancel.isPending}
+            failed={cancel.isError}
+            warnDelete={cancelMode === 'admin' && request.status !== 'rejected'}
+          />
         )}
       </div>
     </li>
+  )
+}
+
+/** Cancelar em dois passos (o segundo clique confirma), sem modal. */
+function CancelLink({
+  onConfirm,
+  pending,
+  failed,
+  warnDelete,
+}: {
+  onConfirm: () => void
+  pending: boolean
+  failed: boolean
+  warnDelete: boolean
+}) {
+  const [confirming, setConfirming] = useState(false)
+  const link =
+    'text-sm underline-offset-4 hover:underline disabled:opacity-50 disabled:no-underline'
+
+  if (pending) return <p className="mt-1 text-sm text-muted-foreground">{t('Cancelando…')}</p>
+
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+      {!confirming ? (
+        <button type="button" onClick={() => setConfirming(true)} className={`${link} text-muted-foreground hover:text-foreground`}>
+          {t('Cancelar pedido')}
+        </button>
+      ) : (
+        <>
+          <span className="text-sm text-muted-foreground">
+            {warnDelete ? t('Para o download e apaga o arquivo do servidor.') : t('Cancelar este pedido?')}
+          </span>
+          <button type="button" onClick={onConfirm} className={`${link} font-medium text-red-400`}>
+            {t('Confirmar')}
+          </button>
+          <button type="button" onClick={() => setConfirming(false)} className={`${link} text-muted-foreground`}>
+            {t('Voltar')}
+          </button>
+        </>
+      )}
+      {failed && <span className="text-sm text-red-400">{t('Não deu para cancelar. Tente de novo.')}</span>}
+    </div>
   )
 }

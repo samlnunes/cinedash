@@ -4,6 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
 import { useAuthStore } from "@/features/auth";
 import { PageHeader } from "@/shared/ui/page-header";
 import { useFeed, PostCard } from "@/features/feed";
+import { t } from "@/shared/i18n";
 
 export function FeedDashboard() {
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } =
@@ -41,7 +42,7 @@ export function FeedDashboard() {
     <div className="space-y-8">
       <PageHeader
         title="Feed"
-        subtitle="Veja o que a comunidade está assistindo."
+        subtitle={t("Veja o que a comunidade está assistindo.")}
       />
 
       <div className="mx-auto w-full max-w-2xl">
@@ -56,11 +57,11 @@ export function FeedDashboard() {
             <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
           <span className="flex-1 text-base text-muted-foreground transition-colors group-hover:text-foreground/80">
-            O que você assistiu hoje?
+            {t("O que você assistiu hoje?")}
           </span>
           <span className="hidden items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-black sm:inline-flex">
             <Search className="size-4" />
-            Buscar filme
+            {t("Buscar filme")}
           </span>
         </button>
 
@@ -74,7 +75,7 @@ export function FeedDashboard() {
                 <MessageSquare className="size-8 text-muted-foreground" />
               </span>
               <p className="text-base text-muted-foreground">
-                Nenhuma publicação ainda. Seja o primeiro!
+                {t("Nenhuma publicação ainda. Seja o primeiro!")}
               </p>
             </div>
           )}
@@ -87,7 +88,7 @@ export function FeedDashboard() {
         {posts.length > 0 && <div ref={loadMoreRef} className="h-10" />}
         {posts.length > 0 && !hasNextPage && (
           <p className="py-8 text-center text-sm text-muted-foreground">
-            Você chegou ao fim do feed.
+            {t("Você chegou ao fim do feed.")}
           </p>
         )}
       </div>

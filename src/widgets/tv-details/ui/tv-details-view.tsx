@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
+import { t } from "@/shared/i18n";
 import {
   getTvDetails,
   getTvCredits,
@@ -73,7 +74,7 @@ export function TvDetailsView({ tvId }: TvDetailsViewProps) {
   const watchProviders = watchProvidersData?.results?.BR ?? null;
   const { toggle, isPending: watchlistPending } = useToggleWatchlist();
   const inList = useIsInWatchlist(tvId);
-  const { data: jellyfin } = useJellyfinAvailability(tvId);
+  const { data: jellyfin } = useJellyfinAvailability(tvId, "tv");
   const [postModalOpen, setPostModalOpen] = useState(false);
   const [trailerOpen, setTrailerOpen] = useState(false);
 
@@ -86,7 +87,7 @@ export function TvDetailsView({ tvId }: TvDetailsViewProps) {
       <div className="flex flex-col items-center gap-3 py-16 text-center">
         <AlertCircle className="size-10 text-destructive" />
         <p className="text-sm text-muted-foreground">
-          {error?.message ?? "Erro ao carregar detalhes."}
+          {error?.message ?? t("Erro ao carregar detalhes.")}
         </p>
       </div>
     );
@@ -142,13 +143,15 @@ export function TvDetailsView({ tvId }: TvDetailsViewProps) {
             <Dot />
             <span className="inline-flex items-center gap-1.5">
               <Tv className="size-4 md:size-5" />
-              {detail.number_of_seasons}{" "}
-              {detail.number_of_seasons === 1 ? "temporada" : "temporadas"}
+              {detail.number_of_seasons === 1
+                ? t("{n} temporada", { n: detail.number_of_seasons })
+                : t("{n} temporadas", { n: detail.number_of_seasons })}
             </span>
             <Dot />
             <span>
-              {detail.number_of_episodes}{" "}
-              {detail.number_of_episodes === 1 ? "episódio" : "episódios"}
+              {detail.number_of_episodes === 1
+                ? t("{n} episódio", { n: detail.number_of_episodes })
+                : t("{n} episódios", { n: detail.number_of_episodes })}
             </span>
             {genreNames.length > 0 && (
               <>
@@ -176,7 +179,7 @@ export function TvDetailsView({ tvId }: TvDetailsViewProps) {
                   rel="noopener noreferrer"
                 >
                   <Play className="size-5 fill-current" />
-                  Assistir
+                  {t("Assistir")}
                 </a>
               </Button>
             ) : (
@@ -196,12 +199,12 @@ export function TvDetailsView({ tvId }: TvDetailsViewProps) {
               {inList ? (
                 <>
                   <BookmarkCheck className="size-5" />
-                  Remover da minha lista
+                  {t("Remover da minha lista")}
                 </>
               ) : (
                 <>
                   <BookmarkPlus className="size-5" />
-                  Adicionar à minha lista
+                  {t("Adicionar à minha lista")}
                 </>
               )}
             </Button>
@@ -212,7 +215,7 @@ export function TvDetailsView({ tvId }: TvDetailsViewProps) {
                 onClick={() => setTrailerOpen(true)}
               >
                 <Clapperboard className="size-5" />
-                Trailer
+                {t("Trailer")}
               </Button>
             )}
             <Button
@@ -221,7 +224,7 @@ export function TvDetailsView({ tvId }: TvDetailsViewProps) {
               onClick={() => setPostModalOpen(true)}
             >
               <MessageSquare className="size-5" />
-              Compartilhar
+              {t("Compartilhar")}
             </Button>
             <CreatePostModal
               movie={{
@@ -249,14 +252,14 @@ export function TvDetailsView({ tvId }: TvDetailsViewProps) {
         {watchProviders && (
           <div className="space-y-2.5">
             <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-              Onde assistir
+              {t("Onde assistir")}
             </p>
             <MovieWatchProviders providers={watchProviders} />
           </div>
         )}
         <div className="space-y-2.5">
           <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-            Sua nota
+            {t("Sua nota")}
           </p>
           <StarRating tmdbId={detail.id} />
         </div>
@@ -265,7 +268,7 @@ export function TvDetailsView({ tvId }: TvDetailsViewProps) {
       {/* Cast */}
       <section className="mt-14 space-y-5">
         <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">
-          Elenco
+          {t("Elenco")}
         </h2>
         <MovieCastList cast={credits?.cast ?? []} />
       </section>
