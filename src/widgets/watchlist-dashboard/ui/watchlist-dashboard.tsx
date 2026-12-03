@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Bookmark, Check, Compass, ListX, Share2 } from 'lucide-react'
+import { Check, Compass, ListX, Share2 } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { PageHeader } from '@/shared/ui/page-header'
 import { useWatchlist, WatchlistCard } from '@/features/watchlist'
@@ -29,7 +29,6 @@ export function WatchlistDashboard() {
   return (
     <div className="space-y-10">
       <PageHeader
-        icon={<Bookmark />}
         title="Minha Lista"
         subtitle={
           isLoading

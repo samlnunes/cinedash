@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { MessageSquare, Rss, Search } from "lucide-react";
+import { MessageSquare, Search } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
 import { useAuthStore } from "@/features/auth";
 import { PageHeader } from "@/shared/ui/page-header";
@@ -40,7 +40,6 @@ export function FeedDashboard() {
   return (
     <div className="space-y-8">
       <PageHeader
-        icon={<Rss />}
         title="Feed"
         subtitle="Veja o que a comunidade está assistindo."
       />

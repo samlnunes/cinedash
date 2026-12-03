@@ -18,15 +18,9 @@ export function DownloadProgress({ request, className = '' }: DownloadProgressPr
   const etaText = formatEta(eta)
 
   return (
-    <div className={`flex flex-col gap-1.5 ${className}`}>
-      <div className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
-        <span className="font-semibold text-purple-600 dark:text-purple-300">
-          {pct != null ? `${pctDisplay}%` : 'Baixando...'}
-        </span>
-        {etaText && <span className="text-muted-foreground">{etaText}</span>}
-      </div>
+    <div className={`flex items-center gap-3 ${className}`}>
       <div
-        className="relative h-2 w-full overflow-hidden rounded-full bg-muted"
+        className="h-1 flex-1 overflow-hidden rounded-full bg-white/15"
         role="progressbar"
         aria-label="Progresso do download"
         aria-valuemin={0}
@@ -34,12 +28,14 @@ export function DownloadProgress({ request, className = '' }: DownloadProgressPr
         aria-valuenow={pct ?? undefined}
       >
         <div
-          className="relative h-full overflow-hidden rounded-full bg-gradient-to-r from-purple-600 via-fuchsia-500 to-pink-400 transition-all duration-500"
+          className="h-full rounded-full bg-foreground transition-[width] duration-700"
           style={{ width: `${pctDisplay}%` }}
-        >
-          <div className="absolute inset-0 animate-pulse bg-white/15" />
-        </div>
+        />
       </div>
+      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+        {pct != null ? `${pctDisplay}%` : 'Baixando'}
+        {etaText && ` · ${etaText}`}
+      </span>
     </div>
   )
 }

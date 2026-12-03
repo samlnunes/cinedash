@@ -5,7 +5,6 @@ import {
   BookmarkPlus,
   BookmarkMinus,
   MessageSquare,
-  Compass,
 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { PageHeader } from "@/shared/ui/page-header";
@@ -174,7 +173,6 @@ export function ExploreDashboard() {
   return (
     <div className="space-y-8">
       <PageHeader
-        icon={<Compass />}
         title="Explorar"
         subtitle="Filtre por gênero, ano e nota."
         actions={<DiscoveryTabs />}

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { CalendarClock, ChevronLeft, ChevronRight, Star } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Star } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { PageHeader } from '@/shared/ui/page-header'
 import { posterUrl } from '@/shared/api/tmdb/client'
@@ -24,7 +24,6 @@ export function UpcomingDashboard() {
   return (
     <div className="space-y-8">
       <PageHeader
-        icon={<CalendarClock />}
         title="Em breve"
         subtitle="Filmes que ainda não estrearam. Peça agora e ele chega ao servidor assim que lançar."
       />

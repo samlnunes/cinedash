@@ -1,8 +1,34 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { RotateCcw, Volume2, VolumeX, X } from 'lucide-react'
 
 const START_DELAY_MS = 2500
+
+/**
+ * Sincronia entre o trailer de fundo e o modal: o fundo publica onde está; o
+ * modal começa dali e, ao fechar, devolve o ponto para o fundo retomar.
+ */
+let heroTime = 0
+const MODAL_EVENT = 'cinedash:trailer-modal'
+type ModalEventDetail = { open: boolean; time: number }
+
+function readPlayer(e: MessageEvent, frame: HTMLIFrameElement | null) {
+  if (!frame || e.source !== frame.contentWindow) return null
+  try {
+    const msg = typeof e.data === 'string' ? JSON.parse(e.data) : e.data
+    return msg as { event?: string; info?: any }
+  } catch {
+    return null
+  }
+}
+
+function postToPlayer(frame: HTMLIFrameElement | null, func: string, args: unknown[] = []) {
+  frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*')
+}
+
+function listen(frame: HTMLIFrameElement | null) {
+  frame?.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*')
+}
 
 function ytSrc(key: string, extra: Record<string, string>) {
   const params = new URLSearchParams({
@@ -32,12 +58,11 @@ export function HeroTrailer({ trailerKey }: { trailerKey: string }) {
   const [muted, setMuted] = useState(true)
   const [size, setSize] = useState({ w: 0, h: 0 })
 
-  const command = useCallback((func: string) => {
-    iframeRef.current?.contentWindow?.postMessage(
-      JSON.stringify({ event: 'command', func, args: [] }),
-      '*',
-    )
-  }, [])
+  const command = useCallback(
+    (func: string, args: unknown[] = []) => postToPlayer(iframeRef.current, func, args),
+    [],
+  )
+  const modalOpenRef = useRef(false)
 
   // Vídeo 16:9 cobrindo o hero inteiro (corta as bordas, nunca deixa faixa).
   useEffect(() => {
@@ -64,19 +89,14 @@ export function HeroTrailer({ trailerKey }: { trailerKey: string }) {
   useEffect(() => {
     if (!armed) return
     const onMessage = (e: MessageEvent) => {
-      if (e.source !== iframeRef.current?.contentWindow) return
-      let msg: { event?: string; info?: unknown }
-      try {
-        msg = typeof e.data === 'string' ? JSON.parse(e.data) : e.data
-      } catch {
-        return
-      }
-      const info = msg?.info as { playerState?: number } | number | undefined
+      const msg = readPlayer(e, iframeRef.current)
+      if (!msg) return
+      if (typeof msg.info?.currentTime === 'number') heroTime = msg.info.currentTime
       const state =
-        msg?.event === 'onStateChange'
-          ? (info as number)
-          : msg?.event === 'infoDelivery' && typeof info === 'object'
-            ? info?.playerState
+        msg.event === 'onStateChange'
+          ? (msg.info as number)
+          : msg.event === 'infoDelivery'
+            ? msg.info?.playerState
             : undefined
       if (state === 1) setPlaying(true)
       if (state === 0) {
@@ -89,11 +109,30 @@ export function HeroTrailer({ trailerKey }: { trailerKey: string }) {
     return () => window.removeEventListener('message', onMessage)
   }, [armed])
 
+  // Modal aberto: pausa o fundo; ao fechar, retoma do ponto em que o modal parou.
+  useEffect(() => {
+    const onModal = (e: Event) => {
+      const { open, time } = (e as CustomEvent<ModalEventDetail>).detail
+      modalOpenRef.current = open
+      if (open) {
+        command('pauseVideo')
+      } else if (iframeRef.current) {
+        command('seekTo', [time, true])
+        command('playVideo')
+      }
+    }
+    window.addEventListener(MODAL_EVENT, onModal)
+    return () => window.removeEventListener(MODAL_EVENT, onModal)
+  }, [command])
+
   // Pausa quando o hero sai da tela.
   useEffect(() => {
     const el = boxRef.current
     if (!el || !armed) return
-    const io = new IntersectionObserver(([e]) => command(e.isIntersecting ? 'playVideo' : 'pauseVideo'), {
+    const io = new IntersectionObserver(([e]) => {
+      if (modalOpenRef.current) return
+      command(e.isIntersecting ? 'playVideo' : 'pauseVideo')
+    }, {
       threshold: 0.25,
     })
     io.observe(el)
@@ -116,12 +155,7 @@ export function HeroTrailer({ trailerKey }: { trailerKey: string }) {
             title="Trailer"
             allow="autoplay; encrypted-media"
             tabIndex={-1}
-            onLoad={() =>
-              iframeRef.current?.contentWindow?.postMessage(
-                JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }),
-                '*',
-              )
-            }
+            onLoad={() => listen(iframeRef.current)}
             style={{ width: size.w, height: size.h }}
             className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 scale-[1.35] transition-opacity duration-1000 ${
               playing ? 'opacity-100' : 'opacity-0'
@@ -133,7 +167,7 @@ export function HeroTrailer({ trailerKey }: { trailerKey: string }) {
       {(playing || ended) && (
         <button
           type="button"
-          onClick={ended ? () => { setEnded(false); setArmed(true) } : toggleMute}
+          onClick={ended ? () => { heroTime = 0; setEnded(false); setArmed(true) } : toggleMute}
           aria-label={ended ? 'Rever trailer' : muted ? 'Ativar som do trailer' : 'Desativar som do trailer'}
           className="absolute bottom-24 right-4 z-20 flex size-11 items-center justify-center rounded-full border border-white/60 bg-black/30 text-white backdrop-blur-sm transition hover:bg-white/20 sm:right-[4%] md:bottom-32"
         >
@@ -156,6 +190,35 @@ export function TrailerModal({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const frameRef = useRef<HTMLIFrameElement>(null)
+  const timeRef = useRef(0)
+  const wasOpen = useRef(false)
+
+  // Começa de onde o trailer de fundo estava (fixado no momento de abrir).
+  const src = useMemo(() => {
+    if (!open) return null
+    timeRef.current = heroTime
+    return ytSrc(trailerKey, { controls: '1', start: String(Math.floor(heroTime)) })
+  }, [open, trailerKey])
+
+  useEffect(() => {
+    if (open === wasOpen.current) return
+    wasOpen.current = open
+    window.dispatchEvent(
+      new CustomEvent<ModalEventDetail>(MODAL_EVENT, { detail: { open, time: timeRef.current } }),
+    )
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    const onMessage = (e: MessageEvent) => {
+      const msg = readPlayer(e, frameRef.current)
+      if (typeof msg?.info?.currentTime === 'number') timeRef.current = msg.info.currentTime
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [open])
+
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
@@ -169,9 +232,11 @@ export function TrailerModal({
         >
           <DialogPrimitive.Title className="sr-only">Trailer de {title}</DialogPrimitive.Title>
           <div className="relative aspect-video w-full max-w-[min(100%,calc((100svh-5rem)*16/9))] overflow-hidden rounded-xl bg-black shadow-[0_40px_120px_-20px_rgba(0,0,0,1)] ring-1 ring-white/10">
-            {open && (
+            {src && (
               <iframe
-                src={ytSrc(trailerKey, { controls: '1' })}
+                ref={frameRef}
+                onLoad={() => listen(frameRef.current)}
+                src={src}
                 title={`Trailer de ${title}`}
                 allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
                 allowFullScreen
