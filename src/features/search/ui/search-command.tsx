@@ -4,8 +4,18 @@ import { CornerDownLeft, Film, Loader2, Search, Star, X } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
 import { posterUrl } from '@/shared/api/tmdb/client'
-import { searchMovies } from '@/entities/movie/api/movie.api'
-import type { Movie } from '@/entities/movie'
+import { searchMulti } from '@/entities/movie/api/movie.api'
+
+/** Resultado da busca: filme ou série, já normalizado. */
+interface SearchResult {
+  id: number
+  kind: 'movie' | 'tv'
+  title: string
+  year: string | null
+  poster_path: string | null
+  vote_average: number
+  overview: string
+}
 
 interface SearchCommandProps {
   /** Controle externo (ex.: botão de lupa no header). Sem isso, só Ctrl+K. */
@@ -25,7 +35,7 @@ export function SearchCommand({ open: openProp, onOpenChange }: SearchCommandPro
     [open, onOpenChange],
   )
   const [query, setQuery] = useState('')
-  const [results, setResults] = useState<Movie[]>([])
+  const [results, setResults] = useState<SearchResult[]>([])
   const [loading, setLoading] = useState(false)
   const [selectedIndex, setSelectedIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -60,8 +70,25 @@ export function SearchCommand({ open: openProp, onOpenChange }: SearchCommandPro
     }
     setLoading(true)
     try {
-      const data = await searchMovies(q)
-      setResults(data.results.slice(0, 8))
+      const data = await searchMulti(q)
+      setResults(
+        data.results
+          .filter((r) => r.media_type === 'movie' || r.media_type === 'tv')
+          .slice(0, 8)
+          .map((r) => {
+            const tv = r.media_type === 'tv'
+            const date = tv ? r.first_air_date : r.release_date
+            return {
+              id: r.id,
+              kind: tv ? 'tv' : 'movie',
+              title: (tv ? r.name : r.title) ?? r.title ?? '',
+              year: date ? date.slice(0, 4) : null,
+              poster_path: r.poster_path,
+              vote_average: r.vote_average ?? 0,
+              overview: r.overview ?? '',
+            }
+          }),
+      )
       setSelectedIndex(0)
     } catch {
       setResults([])
@@ -76,9 +103,13 @@ export function SearchCommand({ open: openProp, onOpenChange }: SearchCommandPro
     debounceRef.current = setTimeout(() => doSearch(value), 300)
   }
 
-  const goToMovie = (movie: Movie) => {
+  const goToMovie = (item: SearchResult) => {
     setOpen(false)
-    navigate({ to: '/movie/$movieId', params: { movieId: String(movie.id) } })
+    if (item.kind === 'tv') {
+      navigate({ to: '/tv/$tvId', params: { tvId: String(item.id) } })
+    } else {
+      navigate({ to: '/movie/$movieId', params: { movieId: String(item.id) } })
+    }
   }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -103,12 +134,12 @@ export function SearchCommand({ open: openProp, onOpenChange }: SearchCommandPro
         aria-describedby={undefined}
         className="top-[10vh] translate-y-0 gap-0 overflow-hidden rounded-2xl border-white/10 bg-neutral-950/85 p-0 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl sm:max-w-2xl max-h-[80vh] flex flex-col data-[state=open]:slide-in-from-top-2 [&>button]:hidden"
       >
-        <DialogTitle className="sr-only">Buscar filmes</DialogTitle>
+        <DialogTitle className="sr-only">Buscar filmes e séries</DialogTitle>
         <div className="flex items-center gap-3 px-5">
           <Search className="size-5 shrink-0 text-white/50" />
           <Input
             ref={inputRef}
-            placeholder="Buscar filmes"
+            placeholder="Buscar filmes e séries"
             value={query}
             onChange={(e) => handleChange(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -158,7 +189,8 @@ export function SearchCommand({ open: openProp, onOpenChange }: SearchCommandPro
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[15px] font-semibold text-white">{movie.title}</p>
                   <div className="mt-0.5 flex items-center gap-2 text-xs text-white/55">
-                    {movie.release_date && <span>{movie.release_date.slice(0, 4)}</span>}
+                    {movie.year && <span>{movie.year}</span>}
+                    <span>{movie.kind === 'tv' ? 'Série' : 'Filme'}</span>
                     {movie.vote_average > 0 && (
                       <span className="inline-flex items-center gap-0.5 text-white/80">
                         <Star className="size-3 fill-yellow-400 text-yellow-400" />

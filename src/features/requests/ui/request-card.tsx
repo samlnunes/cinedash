@@ -46,13 +46,13 @@ export function RequestCard({ request }: RequestCardProps) {
     : ({ to: '/movie/$movieId', params: { movieId: String(request.tmdb_id) } } as const)
 
   return (
-    <li className="group flex gap-4 py-4 sm:gap-5">
+    <li className="group flex gap-4 py-3">
       <Link {...link} className="shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md">
         <img
           src={posterUrl(request.poster_path, 'w185')}
           alt=""
           loading="lazy"
-          className="aspect-[2/3] w-14 rounded-md bg-muted object-cover transition-opacity group-hover:opacity-90 sm:w-16"
+          className="aspect-[2/3] w-12 rounded bg-muted object-cover transition-opacity group-hover:opacity-90"
         />
       </Link>
 
@@ -60,7 +60,7 @@ export function RequestCard({ request }: RequestCardProps) {
         <div className="flex items-baseline justify-between gap-4">
           <Link
             {...link}
-            className="truncate text-base font-medium outline-none hover:underline focus-visible:underline sm:text-lg"
+            className="truncate text-base font-medium outline-none hover:underline focus-visible:underline"
           >
             {request.title}
           </Link>
@@ -74,12 +74,12 @@ export function RequestCard({ request }: RequestCardProps) {
         </p>
 
         {request.status === 'downloading' && (
-          <DownloadProgress request={request} className="mt-2 max-w-md" />
+          <DownloadProgress request={request} className="mt-1.5" />
         )}
 
         {stuck && (
           <p className="text-sm text-amber-400/90">
-            Ainda sem versão disponível para baixar. O admin já foi avisado.
+            Sem versão para baixar ainda. O admin foi avisado.
           </p>
         )}
         {request.admin_note && (

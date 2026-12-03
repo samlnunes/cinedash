@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PageHeader } from "@/shared/ui/page-header";
 import { Inbox, CheckCircle, Download, Users, CalendarDays, X } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { posterUrl } from "@/shared/api/tmdb/client";
@@ -34,15 +35,11 @@ export function AdminRequestsDashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Painel Admin</h1>
-          <p className="text-muted-foreground">
-            Gerencie os pedidos de filmes dos usuários.
-          </p>
-        </div>
-        <RequestFilters value={statusFilter} onChange={setStatusFilter} />
-      </div>
+      <PageHeader
+        title="Painel Admin"
+        subtitle="Gerencie os pedidos de filmes dos usuários."
+        actions={<RequestFilters value={statusFilter} onChange={setStatusFilter} />}
+      />
 
       {stats && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

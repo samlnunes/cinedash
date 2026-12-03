@@ -32,7 +32,7 @@ export function RequestsDashboard() {
   )
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-8">
       <PageHeader title="Pedidos" subtitle="Acompanhe os filmes e séries que você pediu." />
 
       {isLoading && <Skeleton />}
@@ -46,23 +46,38 @@ export function RequestsDashboard() {
         </div>
       )}
 
-      {myRequests &&
-        GROUPS.map((g) => (
-          <Group
-            key={g.title}
-            title={g.title}
-            requests={myRequests.filter((r) => g.statuses.includes(r.status))}
-          />
-        ))}
+      {myRequests && myRequests.length > 0 && <Groups requests={myRequests} />}
+    </div>
+  )
+}
+
+/** Grupos lado a lado em telas largas (uma coluna por grupo com itens). */
+function Groups({ requests }: { requests: Request[] }) {
+  const groups = GROUPS.map((g) => ({
+    ...g,
+    items: requests.filter((r) => g.statuses.includes(r.status)),
+  })).filter((g) => g.items.length > 0)
+
+  const cols =
+    groups.length >= 3
+      ? 'lg:grid-cols-2 2xl:grid-cols-3'
+      : groups.length === 2
+        ? 'lg:grid-cols-2'
+        : ''
+
+  return (
+    <div className={`grid items-start gap-x-12 gap-y-10 ${cols}`}>
+      {groups.map((g) => (
+        <Group key={g.title} title={g.title} requests={g.items} />
+      ))}
     </div>
   )
 }
 
 function Group({ title, requests }: { title: string; requests: Request[] }) {
-  if (requests.length === 0) return null
   return (
-    <section className="max-w-4xl">
-      <h2 className="flex items-baseline gap-2 border-b pb-3 text-xl font-semibold tracking-tight md:text-2xl">
+    <section className="min-w-0">
+      <h2 className="flex items-baseline gap-2 border-b pb-2.5 text-lg font-semibold tracking-tight md:text-xl">
         {title}
         <span className="text-base font-normal text-muted-foreground tabular-nums">{requests.length}</span>
       </h2>
@@ -77,7 +92,7 @@ function Group({ title, requests }: { title: string; requests: Request[] }) {
 
 function Skeleton() {
   return (
-    <div className="max-w-4xl space-y-4">
+    <div className="grid gap-x-12 gap-y-4 lg:grid-cols-2">
       <div className="h-7 w-48 animate-pulse rounded bg-muted" />
       {Array.from({ length: 4 }, (_, i) => (
         <div key={i} className="flex gap-5 py-2">

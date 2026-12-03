@@ -19,16 +19,16 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "flex flex-col gap-5 pt-2 sm:flex-row sm:items-end sm:justify-between",
+        "flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between",
         className
       )}
     >
-      <div className="min-w-0 space-y-2">
-        <h1 className="font-heading text-4xl font-bold tracking-tight md:text-5xl">
+      <div className="min-w-0 space-y-1">
+        <h1 className="font-heading text-2xl font-bold tracking-tight md:text-3xl">
           {title}
         </h1>
         {subtitle && (
-          <p className="text-base text-muted-foreground md:text-lg">
+          <p className="text-sm text-muted-foreground md:text-base">
             {subtitle}
           </p>
         )}

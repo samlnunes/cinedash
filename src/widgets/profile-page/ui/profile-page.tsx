@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from "react";
+import { PageHeader } from "@/shared/ui/page-header";
 import Cropper from "react-easy-crop";
 import type { Area } from "react-easy-crop";
 import { Camera } from "lucide-react";
@@ -154,10 +155,7 @@ export function ProfilePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Perfil</h1>
-        <p className="text-muted-foreground">Edite suas informações.</p>
-      </div>
+      <PageHeader title="Perfil" subtitle="Edite suas informações." />
 
       <div className="max-w-sm space-y-6">
         {/* Avatar */}

@@ -202,7 +202,7 @@ function Rail({ children }: { children: ReactNode }) {
       {/* Trilho sangra até as bordas da tela; o snap respeita o recuo da página */}
       <div
         ref={ref}
-        className="scrollbar-none -mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 py-2 sm:-mx-[4vw] sm:scroll-px-[4vw] sm:gap-3 sm:px-[4vw]"
+        className="scrollbar-none -mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto overflow-y-hidden px-4 py-2 sm:-mx-[4vw] sm:scroll-px-[4vw] sm:gap-3 sm:px-[4vw]"
       >
         {children}
       </div>
