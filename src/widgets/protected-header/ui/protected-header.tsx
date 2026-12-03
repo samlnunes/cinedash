@@ -4,7 +4,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   LogOut,
   Home,
-  Tv,
   CalendarClock,
   BookMarked,
   ClipboardList,
@@ -45,7 +44,6 @@ function isImmersive(pathname: string) {
 
 type NavTo =
   | "/dashboard"
-  | "/series"
   | "/upcoming"
   | "/watchlist"
   | "/requests"
@@ -60,7 +58,6 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { to: "/dashboard", label: "Início", icon: Home },
-  { to: "/series", label: "Séries", icon: Tv },
   { to: "/upcoming", label: "Em breve", icon: CalendarClock },
   { to: "/watchlist", label: "Minha lista", icon: BookMarked },
   { to: "/requests", label: "Pedidos", icon: ClipboardList },
@@ -76,10 +73,10 @@ const ADMIN_ITEM: NavItem = {
 /** Abas da barra inferior no celular (as demais ficam no menu do avatar). */
 const MOBILE_TABS: NavTo[] = [
   "/dashboard",
-  "/series",
   "/upcoming",
   "/watchlist",
   "/requests",
+  "/feed",
 ];
 
 function useScrolled(threshold = 8) {

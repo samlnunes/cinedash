@@ -1,10 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { DetailsSkeleton } from "@/shared/ui/details-skeleton";
 import {
   AlertCircle,
-  BookmarkMinus,
+  BookmarkCheck,
   BookmarkPlus,
-  Calendar,
+  Clapperboard,
   MessageSquare,
   Star,
   Tv,
@@ -13,8 +12,6 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
-import { Badge } from "@/shared/ui/badge";
-import { posterUrl } from "@/shared/api/tmdb/client";
 import {
   getTvDetails,
   getTvCredits,
@@ -25,6 +22,12 @@ import {
   MovieCastList,
   MovieTrailer,
   MovieWatchProviders,
+  TitleHeading,
+  ExpandableOverview,
+  DetailsHero,
+  DetailsHeroSkeleton,
+  heroPrimaryButtonClass,
+  heroSecondaryButtonClass,
 } from "@/features/movie-details";
 import { useIsInWatchlist, useToggleWatchlist } from "@/features/watchlist";
 import {
@@ -32,7 +35,7 @@ import {
   RequestModal,
   REQUEST_STATUS_LABELS,
 } from "@/features/requests";
-import { useJellyfinAvailability } from "@/features/jellyfin";
+import { JellyfinBadge, useJellyfinAvailability } from "@/features/jellyfin";
 import { StarRating } from "@/features/ratings";
 import { CreatePostModal } from "@/features/feed";
 import { selectTrailer } from "@/entities/movie";
@@ -79,7 +82,7 @@ export function TvDetailsView({ tvId }: TvDetailsViewProps) {
 
   const trailer = videos ? selectTrailer(videos.results) : null;
 
-  if (isLoading) return <DetailsSkeleton />;
+  if (isLoading) return <DetailsHeroSkeleton />;
 
   if (isError) {
     return (
@@ -112,115 +115,77 @@ export function TvDetailsView({ tvId }: TvDetailsViewProps) {
   };
 
   return (
-    <div>
-      {/* Backdrop */}
-      <div className="relative -mt-[5.5rem] left-1/2 -ml-[50vw] w-screen h-60 sm:h-80">
-        {detail.backdrop_path ? (
-          <img
-            src={posterUrl(detail.backdrop_path, "original")}
-            alt="Backdrop"
-            className="h-full w-full object-cover object-[center_25%]"
-          />
-        ) : (
-          <div className="h-full w-full bg-muted" />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/25 to-transparent" />
-        {/* legibilidade do header transparente */}
-        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/60 to-transparent" />
-      </div>
+    <div className="pb-16">
+      <DetailsHero
+        backdropPath={detail.backdrop_path}
+        posterPath={detail.poster_path}
+      >
+        <div className="max-w-3xl animate-in fade-in slide-in-from-bottom-2 duration-700">
+          <TitleHeading mediaType="tv" tmdbId={detail.id} title={detail.name} />
 
-      {/* Hero */}
-      <div className="relative z-10 flex flex-col gap-6 sm:flex-row sm:gap-8">
-        <img
-          src={posterUrl(detail.poster_path, "w500")}
-          alt={detail.name}
-          className="-mt-24 w-48 shrink-0 self-start rounded-lg object-cover shadow-xl ring-4 ring-background sm:w-56 md:w-64"
-        />
+          {detail.tagline && (
+            <p className="mt-4 text-lg italic text-white/80 md:text-xl">
+              {detail.tagline}
+            </p>
+          )}
 
-        <div className="flex flex-1 flex-col gap-4 pt-2 sm:pt-4">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              {detail.name}
-            </h1>
-            {detail.tagline && (
-              <p className="mt-1 text-sm italic text-muted-foreground">
-                {detail.tagline}
-              </p>
+          <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-base text-white/85 md:text-lg">
+            {detail.vote_average > 0 && (
+              <>
+                <span className="inline-flex items-center gap-1.5 font-semibold text-white">
+                  <Star className="size-4 fill-yellow-400 text-yellow-400 md:size-5" />
+                  {detail.vote_average.toFixed(1)}
+                </span>
+                <Dot />
+              </>
+            )}
+            <span>{year}</span>
+            <Dot />
+            <span className="inline-flex items-center gap-1.5">
+              <Tv className="size-4 md:size-5" />
+              {detail.number_of_seasons}{" "}
+              {detail.number_of_seasons === 1 ? "temporada" : "temporadas"}
+            </span>
+            <Dot />
+            <span>
+              {detail.number_of_episodes}{" "}
+              {detail.number_of_episodes === 1 ? "episódio" : "episódios"}
+            </span>
+            {genreNames.length > 0 && (
+              <>
+                <Dot />
+                <span className="text-white/75">{genreNames.join(" · ")}</span>
+              </>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              <Calendar className="size-3.5" />
-              {year}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Tv className="size-3.5" />
-              {detail.number_of_seasons} temp. · {detail.number_of_episodes} ep.
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Star className="size-3.5 fill-yellow-400 text-yellow-400" />
-              {detail.vote_average.toFixed(1)}
-            </span>
+          <div className="mt-3 flex flex-wrap gap-1.5 empty:hidden">
+            <JellyfinBadge tmdbId={detail.id} />
           </div>
 
-          {genreNames.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {genreNames.map((name) => (
-                <Badge key={name} variant="outline">
-                  {name}
-                </Badge>
-              ))}
-            </div>
-          )}
+          <ExpandableOverview
+            text={detail.overview}
+            className="mt-5 max-w-2xl"
+          />
 
-          {detail.overview ? (
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              {detail.overview}
-            </p>
-          ) : (
-            <p className="text-sm italic text-muted-foreground">
-              Sinopse indisponível.
-            </p>
-          )}
-
-          <div className="flex flex-wrap gap-2 pt-2">
-            <Button
-              variant={inList ? "outline" : "default"}
-              size="sm"
-              onClick={() => toggle(movieForRequest)}
-              disabled={watchlistPending}
-            >
-              {inList ? (
-                <>
-                  <BookmarkMinus className="size-4" />
-                  Remover da minha lista
-                </>
-              ) : (
-                <>
-                  <BookmarkPlus className="size-4" />
-                  Adicionar à minha lista
-                </>
-              )}
-            </Button>
+          <div className="mt-7 flex flex-wrap items-center gap-3">
             {jellyfin?.available && jellyfin.jellyfin_id ? (
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-green-500 border-green-500/30 hover:text-green-400"
-                asChild
-              >
+              <Button className={heroPrimaryButtonClass} asChild>
                 <a
                   href={`${JELLYFIN_URL}/web/index.html#!/details?id=${jellyfin.jellyfin_id}`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <Play className="size-4" />
+                  <Play className="size-5 fill-current" />
                   Assistir
                 </a>
               </Button>
             ) : existing ? (
-              <Button variant="outline" size="sm" disabled>
+              <Button
+                variant="ghost"
+                className={heroSecondaryButtonClass}
+                disabled
+              >
                 {
                   REQUEST_STATUS_LABELS[
                     existing.status as keyof typeof REQUEST_STATUS_LABELS
@@ -229,20 +194,47 @@ export function TvDetailsView({ tvId }: TvDetailsViewProps) {
               </Button>
             ) : (
               <Button
-                variant="outline"
-                size="sm"
+                className={heroPrimaryButtonClass}
                 onClick={() => setRequestModalOpen(true)}
               >
-                <Plus className="size-4" />
+                <Plus className="size-5" />
                 Solicitar série
               </Button>
             )}
             <Button
-              variant="outline"
-              size="sm"
+              variant="ghost"
+              className={heroSecondaryButtonClass}
+              onClick={() => toggle(movieForRequest)}
+              disabled={watchlistPending}
+            >
+              {inList ? (
+                <>
+                  <BookmarkCheck className="size-5" />
+                  Remover da minha lista
+                </>
+              ) : (
+                <>
+                  <BookmarkPlus className="size-5" />
+                  Adicionar à minha lista
+                </>
+              )}
+            </Button>
+            {trailer && (
+              <Button
+                variant="ghost"
+                className={heroSecondaryButtonClass}
+                onClick={scrollToTrailer}
+              >
+                <Clapperboard className="size-5" />
+                Trailer
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              className={heroSecondaryButtonClass}
               onClick={() => setPostModalOpen(true)}
             >
-              <MessageSquare className="size-4" />
+              <MessageSquare className="size-5" />
               Compartilhar
             </Button>
             <RequestModal
@@ -261,30 +253,56 @@ export function TvDetailsView({ tvId }: TvDetailsViewProps) {
               onOpenChange={setPostModalOpen}
             />
           </div>
+        </div>
+      </DetailsHero>
 
-          <div className="flex items-center gap-4">
-            {watchProviders && (
-              <MovieWatchProviders providers={watchProviders} />
-            )}
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">Sua nota:</span>
-              <StarRating tmdbId={detail.id} />
-            </div>
+      {/* Onde assistir + nota do usuário */}
+      <div className="relative z-10 -mt-4 flex flex-wrap items-start gap-x-12 gap-y-6 md:-mt-8">
+        {watchProviders && (
+          <div className="space-y-2.5">
+            <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+              Onde assistir
+            </p>
+            <MovieWatchProviders providers={watchProviders} />
           </div>
+        )}
+        <div className="space-y-2.5">
+          <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+            Sua nota
+          </p>
+          <StarRating tmdbId={detail.id} />
         </div>
       </div>
 
       {/* Cast */}
-      <section className="mt-8 space-y-3">
-        <h2 className="text-xl font-semibold">Elenco</h2>
+      <section className="mt-14 space-y-5">
+        <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">
+          Elenco
+        </h2>
         <MovieCastList cast={credits?.cast ?? []} />
       </section>
 
       {/* Trailer */}
-      <section className="mt-8 space-y-3">
-        <h2 className="text-xl font-semibold">Trailer</h2>
+      <section id="trailer" className="mt-14 scroll-mt-24 space-y-5">
+        <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">
+          Trailer
+        </h2>
         <MovieTrailer trailer={trailer} />
       </section>
     </div>
+  );
+}
+
+function scrollToTrailer() {
+  document
+    .getElementById("trailer")
+    ?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function Dot() {
+  return (
+    <span aria-hidden className="text-white/50">
+      ·
+    </span>
   );
 }

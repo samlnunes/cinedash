@@ -1,7 +1,6 @@
-import { Users } from 'lucide-react'
+import { User, Users } from 'lucide-react'
 import { posterUrl } from '@/shared/api/tmdb/client'
 import type { CastMember } from '@/entities/movie'
-import { Button } from '@/shared/ui/button'
 import { useState } from 'react'
 
 interface MovieCastListProps {
@@ -14,39 +13,62 @@ export function MovieCastList({ cast, defaultLimit = 12 }: MovieCastListProps) {
 
   if (cast.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/30 py-12 text-muted-foreground">
+      <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-muted/30 py-12 text-muted-foreground">
         <Users className="size-8" />
-        <p className="text-sm">Elenco indisponível</p>
+        <p className="text-base">Elenco indisponível</p>
       </div>
     )
   }
 
+  const showingAll = limit >= cast.length
+
   return (
-    <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
+    <div className="flex snap-x snap-proximity gap-4 overflow-x-auto pb-2 scrollbar-none md:gap-5">
       {cast.slice(0, limit).map((member) => (
-        <div key={member.id} className="flex flex-col items-center gap-1.5">
-          <img
-            src={posterUrl(member.profile_path, 'w185')}
-            alt={member.name}
-            loading="lazy"
-            className="size-20 rounded-full object-cover bg-muted"
-          />
-          <div className="text-center">
-            <p className="text-xs font-medium leading-tight line-clamp-1">
-              {member.name}
-            </p>
-            <p className="text-xs text-muted-foreground leading-tight line-clamp-1">
+        <div
+          key={member.id}
+          className="group w-32 shrink-0 snap-start sm:w-36 md:w-40"
+        >
+          <div className="aspect-[2/3] overflow-hidden rounded-lg bg-muted ring-1 ring-border/50">
+            {member.profile_path ? (
+              <img
+                src={posterUrl(member.profile_path, 'w185')}
+                alt={member.name}
+                loading="lazy"
+                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+                <User className="size-10" />
+              </div>
+            )}
+          </div>
+          <p className="mt-2 line-clamp-1 text-sm font-semibold leading-tight md:text-base">
+            {member.name}
+          </p>
+          {member.character && (
+            <p className="mt-0.5 line-clamp-2 text-sm leading-tight text-muted-foreground">
               {member.character}
             </p>
-          </div>
+          )}
         </div>
       ))}
 
       {cast.length > defaultLimit && (
-        <div className="col-span-full flex justify-center mt-4">
-          <Button variant="outline" size="sm" onClick={() => setLimit(limit === cast.length ? 12 : cast.length)}>
-            {limit === cast.length ? 'Ver menos' : 'Ver todos'}
-          </Button>
+        <div className="w-32 shrink-0 snap-start sm:w-36 md:w-40">
+          <button
+            type="button"
+            onClick={() => setLimit(showingAll ? defaultLimit : cast.length)}
+            className="flex aspect-[2/3] w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/30 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+          >
+            <Users className="size-7" />
+            <span className="text-sm font-semibold md:text-base">
+              {showingAll ? 'Ver menos' : 'Ver todos'}
+            </span>
+            {!showingAll && (
+              <span className="text-xs">+{cast.length - limit} pessoas</span>
+            )}
+          </button>
         </div>
       )}
     </div>

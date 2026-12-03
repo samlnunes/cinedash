@@ -301,11 +301,11 @@ export function ShareStoryButton(props: ShareStoryProps) {
     return (
       <Button
         variant="ghost"
-        size="xs"
-        className="text-muted-foreground"
+        size="sm"
+        className="text-muted-foreground hover:bg-accent hover:text-foreground"
         onClick={() => handleShare(false)}
       >
-        <Share2 className="size-3.5" />
+        <Share2 className="size-4" />
         Story
       </Button>
     );
@@ -316,10 +316,10 @@ export function ShareStoryButton(props: ShareStoryProps) {
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          size="xs"
-          className="text-muted-foreground"
+          size="sm"
+          className="text-muted-foreground hover:bg-accent hover:text-foreground"
         >
-          <Share2 className="size-3.5" />
+          <Share2 className="size-4" />
           Story
         </Button>
       </DropdownMenuTrigger>

@@ -27,14 +27,14 @@ export function MovieWatchProviders({ providers }: MovieWatchProvidersProps) {
   }
 
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap gap-2">
       {unique.map((provider) => (
         <img
           key={provider.provider_id}
           src={`${IMAGE_BASE}/w92${provider.logo_path}`}
           alt={provider.provider_name}
           title={provider.provider_name}
-          className="size-9 rounded-lg object-cover ring-1 ring-border"
+          className="size-11 rounded-xl object-cover shadow-sm ring-1 ring-border"
         />
       ))}
     </div>

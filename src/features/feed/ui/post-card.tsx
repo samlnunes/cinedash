@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Heart, MessageCircle, Star, Trash2 } from "lucide-react";
+import { EyeOff, Heart, MessageCircle, Star, Trash2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
 import {
@@ -46,11 +46,25 @@ function formatRelative(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
   const minutes = Math.floor(diff / 60000);
   if (minutes < 1) return "agora";
-  if (minutes < 60) return `${minutes}min`;
+  if (minutes < 60) return `há ${minutes} min`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
+  if (hours < 24) return `há ${hours} h`;
   const days = Math.floor(hours / 24);
-  return `${days}d`;
+  if (days === 1) return "ontem";
+  if (days < 7) return `há ${days} dias`;
+  const weeks = Math.floor(days / 7);
+  if (days < 30) return weeks === 1 ? "há 1 semana" : `há ${weeks} semanas`;
+  const months = Math.floor(days / 30);
+  if (months < 12) return months === 1 ? "há 1 mês" : `há ${months} meses`;
+  const years = Math.floor(days / 365);
+  return years <= 1 ? "há 1 ano" : `há ${years} anos`;
+}
+
+function formatFullDate(dateStr: string): string {
+  return new Date(dateStr).toLocaleString("pt-BR", {
+    dateStyle: "long",
+    timeStyle: "short",
+  });
 }
 
 export function PostCard({ post }: PostCardProps) {
@@ -100,65 +114,101 @@ export function PostCard({ post }: PostCardProps) {
   };
 
   return (
-    <div className="rounded-lg border bg-card overflow-hidden">
+    <article className="group/post overflow-hidden rounded-2xl border bg-card shadow-lg shadow-black/20 transition-colors hover:border-white/15">
       {/* Movie */}
-      <div className="relative cursor-pointer" onClick={goToDetails}>
+      <button
+        type="button"
+        onClick={goToDetails}
+        aria-label={`Abrir detalhes de ${post.title}`}
+        className="relative block aspect-video w-full cursor-pointer overflow-hidden bg-muted text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+      >
         {backdropLoading ? (
-          <div className="w-full aspect-video animate-pulse bg-muted" />
-        ) : (
+          <div className="size-full animate-pulse bg-muted" />
+        ) : backdropUrl ? (
           <img
-            src={backdropUrl ?? posterUrl(post.poster_path, "w500")}
-            alt={post.title}
-            className={`w-full object-cover ${backdropUrl ? "aspect-video" : "max-h-80 object-contain bg-black/50"}`}
+            src={backdropUrl}
+            alt=""
+            loading="lazy"
+            className="size-full object-cover transition-transform duration-700 group-hover/post:scale-105"
           />
+        ) : (
+          <>
+            <img
+              src={posterUrl(post.poster_path, "w342")}
+              alt=""
+              aria-hidden
+              className="absolute inset-0 size-full scale-125 object-cover opacity-40 blur-2xl"
+            />
+            <img
+              src={posterUrl(post.poster_path, "w342")}
+              alt=""
+              loading="lazy"
+              className="relative mx-auto h-full object-contain py-3 drop-shadow-2xl"
+            />
+          </>
         )}
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-4 pt-16">
-          <p className="text-lg font-bold text-white line-clamp-2">
+        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/60 to-transparent p-5 pt-20">
+          <p className="font-heading text-xl font-bold leading-tight text-white drop-shadow line-clamp-2 sm:text-2xl">
             {post.title}
           </p>
-          {post.rating && (
-            <div className="flex items-center gap-0.5 mt-1">
-              {[1, 2, 3, 4, 5].map((v) => (
-                <div key={v} className="relative">
-                  <Star className="size-4 text-white/30" />
-                  {post.rating! >= v - 0.5 && (
-                    <div
-                      className="absolute inset-0 overflow-hidden"
-                      style={{ width: post.rating! >= v ? "100%" : "50%" }}
-                    >
-                      <Star className="size-4 fill-yellow-400 text-yellow-400" />
-                    </div>
-                  )}
-                </div>
-              ))}
+          {post.rating != null && post.rating > 0 && (
+            <div
+              className="mt-2 flex items-center gap-2"
+              aria-label={`Nota ${post.rating} de 5`}
+            >
+              <div className="flex items-center gap-0.5" aria-hidden>
+                {[1, 2, 3, 4, 5].map((v) => (
+                  <div key={v} className="relative">
+                    <Star className="size-5 text-white/30" />
+                    {post.rating! >= v - 0.5 && (
+                      <div
+                        className="absolute inset-0 overflow-hidden"
+                        style={{ width: post.rating! >= v ? "100%" : "50%" }}
+                      >
+                        <Star className="size-5 fill-yellow-400 text-yellow-400" />
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <span className="text-sm font-semibold text-white/90 tabular-nums">
+                {post.rating.toFixed(1)}
+              </span>
             </div>
           )}
         </div>
-      </div>
+      </button>
 
       {/* Header + Comment */}
-      <div className="p-4 space-y-3">
+      <div className="space-y-4 p-5">
         <div className="flex items-center gap-3">
-          <Avatar className="size-8">
+          <Avatar className="size-10 ring-2 ring-border">
             <AvatarImage src={profile?.avatar_url ?? undefined} />
-            <AvatarFallback className="text-xs">{initials}</AvatarFallback>
+            <AvatarFallback className="text-sm">{initials}</AvatarFallback>
           </Avatar>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm">
-              <span className="font-medium">{profile?.display_name}</span>
-              <span className="text-muted-foreground ml-1.5">
-                {formatRelative(post.created_at)}
-              </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-base font-semibold leading-tight">
+              {profile?.display_name}
             </p>
+            <time
+              dateTime={post.created_at}
+              title={formatFullDate(post.created_at)}
+              className="text-sm text-muted-foreground"
+            >
+              {formatRelative(post.created_at)}
+            </time>
           </div>
           {isOwner && (
             <Button
               variant="ghost"
-              size="xs"
-              className="text-muted-foreground hover:text-destructive"
+              size="icon-sm"
+              className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
               onClick={() => deletePost.mutate(post.id)}
+              disabled={deletePost.isPending}
+              aria-label="Excluir publicação"
+              title="Excluir publicação"
             >
-              <Trash2 className="size-3.5" />
+              <Trash2 className="size-4" />
             </Button>
           )}
         </div>
@@ -166,12 +216,14 @@ export function PostCard({ post }: PostCardProps) {
         {post.body &&
           (hasSpoiler ? (
             <button
+              type="button"
               onClick={() => setSpoilerRevealed(true)}
-              className="relative w-full rounded-md bg-muted/50 px-3 py-2 text-left"
+              className="flex w-full items-center gap-2 rounded-lg border border-dashed border-destructive/40 bg-destructive/5 px-4 py-3 text-left transition-colors hover:bg-destructive/10"
             >
-              <p className="text-xs text-destructive font-medium">
+              <EyeOff className="size-4 shrink-0 text-destructive" />
+              <span className="text-sm font-medium text-destructive">
                 Contém spoiler — toque para revelar
-              </p>
+              </span>
             </button>
           ) : (
             <ExpandableText text={post.body} />
@@ -179,53 +231,72 @@ export function PostCard({ post }: PostCardProps) {
       </div>
 
       {/* Actions */}
-      <div className="flex items-center gap-2 px-4 pb-2">
+      <div className="flex items-center gap-1 border-t px-3 py-2">
         <Button
           variant="ghost"
-          size="xs"
-          className={likes?.hasLiked ? "text-red-500" : "text-muted-foreground"}
+          size="sm"
+          className={
+            likes?.hasLiked
+              ? "text-red-500 hover:bg-red-500/10 hover:text-red-500"
+              : "text-muted-foreground hover:bg-red-500/10 hover:text-red-500"
+          }
           onClick={() =>
             likes &&
             toggleLike.mutate({ postId: post.id, hasLiked: likes.hasLiked })
           }
           disabled={toggleLike.isPending}
+          aria-pressed={likes?.hasLiked ?? false}
         >
           <Heart
-            className={`size-3.5 ${likes?.hasLiked ? "fill-red-500" : ""}`}
+            className={`size-4 transition-transform active:scale-125 ${likes?.hasLiked ? "fill-red-500" : ""}`}
           />
-          {likes?.count || 0}
+          <span className="tabular-nums">{likes?.count || 0}</span>
+          <span className="sr-only">curtidas</span>
         </Button>
         <Button
           variant="ghost"
-          size="xs"
-          className="text-muted-foreground"
+          size="sm"
+          className={
+            showComments
+              ? "bg-accent text-foreground"
+              : "text-muted-foreground hover:bg-accent hover:text-foreground"
+          }
           onClick={() => setShowComments(!showComments)}
+          aria-expanded={showComments}
         >
-          <MessageCircle className="size-3.5" />
-          {comments?.length || 0}
+          <MessageCircle className="size-4" />
+          <span className="tabular-nums">{comments?.length || 0}</span>
+          <span className="sr-only">comentários</span>
         </Button>
-        <ShareStoryButton
-          title={post.title}
-          posterPath={post.poster_path}
-          rating={post.rating}
-          body={post.body}
-          userName={profile?.display_name ?? ""}
-          avatarUrl={profile?.avatar_url ?? null}
-        />
+        <div className="ml-auto">
+          <ShareStoryButton
+            title={post.title}
+            posterPath={post.poster_path}
+            rating={post.rating}
+            body={post.body}
+            userName={profile?.display_name ?? ""}
+            avatarUrl={profile?.avatar_url ?? null}
+          />
+        </div>
       </div>
 
       {/* Likes summary */}
       {(likes?.count ?? 0) > 0 && (
         <Dialog>
           <DialogTrigger asChild>
-            <button className="px-4 pb-3 text-xs font-medium hover:underline text-left">
-              Curtido por {likes!.users[0]?.display_name}
+            <button className="px-5 pb-3 text-left text-sm text-muted-foreground hover:text-foreground hover:underline">
+              Curtido por{" "}
+              <span className="font-semibold text-foreground">
+                {likes!.users[0]?.display_name}
+              </span>
               {likes!.count > 1 && (
                 <>
                   {" "}
                   e{" "}
-                  <span className="font-semibold">
-                    outras {likes!.count - 1} pessoas
+                  <span className="font-semibold text-foreground">
+                    {likes!.count - 1 === 1
+                      ? "outra pessoa"
+                      : `outras ${likes!.count - 1} pessoas`}
                   </span>
                 </>
               )}
@@ -261,7 +332,7 @@ export function PostCard({ post }: PostCardProps) {
       {showComments && (
         <CommentsSection postId={post.id} comments={comments as any} />
       )}
-    </div>
+    </article>
   );
 }
 
@@ -270,12 +341,12 @@ function ExpandableText({ text }: { text: string }) {
   const isLong = text.length > 200;
 
   return (
-    <div className="text-sm leading-relaxed">
-      <p className={!expanded && isLong ? "line-clamp-4" : ""}>{text}</p>
+    <div className="text-[15px] leading-relaxed text-foreground/90">
+      <p className={`whitespace-pre-line ${!expanded && isLong ? "line-clamp-4" : ""}`}>{text}</p>
       {isLong && (
         <button
           onClick={() => setExpanded(!expanded)}
-          className="text-xs font-medium text-muted-foreground hover:text-foreground mt-1"
+          className="mt-1 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
           {expanded ? "ver menos" : "ver mais"}
         </button>
@@ -431,7 +502,7 @@ function CommentsSection({
   };
 
   return (
-    <div className="border-t px-4 py-3 space-y-3">
+    <div className="border-t bg-muted/20 px-5 py-4 space-y-3">
       {topLevel.map((comment) => (
         <div key={comment.id} className="space-y-2">
           {renderComment(comment, false)}

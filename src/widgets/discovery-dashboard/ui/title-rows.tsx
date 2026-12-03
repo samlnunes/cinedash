@@ -146,7 +146,7 @@ export function StaticRow({ title, items }: { title: ReactNode; items: RowItem[]
 
 function RowTitle({ children }: { children: ReactNode }) {
   return (
-    <h2 className="text-base font-semibold tracking-tight sm:text-lg md:text-xl">
+    <h2 className="text-lg font-semibold tracking-tight sm:text-xl md:text-2xl">
       {children}
     </h2>
   );
@@ -230,8 +230,9 @@ function RowStrip({ items }: { items: RowItem[] }) {
   );
 }
 
+// ~2 / 3 / 4 / 5 cards por tela; maiores que antes (pedido: "tá tudo muito pequeno")
 const CARD_WIDTH =
-  "w-[42vw] sm:w-[30vw] md:w-[23vw] lg:w-[18.4vw] xl:w-[15.2vw] 2xl:w-[13vw] max-w-[300px]";
+  "w-[44vw] sm:w-[30vw] md:w-[29vw] lg:w-[22.5vw] xl:w-[18vw] max-w-[420px]";
 
 function detailLink(item: RowItem) {
   return item.kind === "movie"
@@ -255,14 +256,14 @@ function LandscapeCard({ item }: { item: RowItem }) {
           className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover/card:scale-[1.06]"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent transition-opacity duration-300 group-hover/card:from-black/95 group-hover/card:via-black/50" />
-        <div className="absolute inset-x-0 bottom-0 px-2.5 pb-2 transition-transform duration-300 ease-out md:group-hover/card:-translate-y-0.5">
-          <p className="line-clamp-2 text-xs font-semibold leading-tight text-white drop-shadow sm:text-sm">
+        <div className="absolute inset-x-0 bottom-0 px-3 pb-2.5 transition-transform duration-300 ease-out md:group-hover/card:-translate-y-0.5">
+          <p className="line-clamp-2 text-sm font-semibold leading-tight text-white drop-shadow sm:text-base lg:text-lg">
             {item.title}
           </p>
           {/* Detalhes que surgem no hover (desktop), dentro do próprio card */}
           <div className="hidden md:grid grid-rows-[0fr] opacity-0 transition-all duration-300 ease-out group-hover/card:grid-rows-[1fr] group-hover/card:opacity-100 group-focus-within/card:grid-rows-[1fr] group-focus-within/card:opacity-100">
             <div className="overflow-hidden">
-              <div className="flex items-center gap-2 pt-1.5 text-[11px] text-white/75">
+              <div className="flex items-center gap-2 pt-1.5 text-xs text-white/75">
                 {item.rating > 0 && (
                   <span className="inline-flex items-center gap-0.5 font-medium text-white">
                     <Star className="size-3 fill-yellow-400 text-yellow-400" />

@@ -370,7 +370,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
       aria-roledescription="carrossel"
       aria-label="Adicionados recentemente ao servidor"
       tabIndex={0}
-      className="group/hero relative left-1/2 -ml-[50vw] w-screen -mt-[5.5rem] mb-4 overflow-hidden outline-none [container-type:size] h-[75svh] min-h-[440px] md:h-[100svh] md:min-h-[520px]"
+      className={`group/hero relative left-1/2 -ml-[50vw] w-screen -mt-[5.5rem] mb-4 overflow-hidden outline-none [container-type:size] h-[75svh] min-h-[440px] md:h-[100svh] md:min-h-[520px] ${idle ? "cursor-none" : ""}`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -511,40 +511,43 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
         </div>
       </div>
 
-      {/* Som do trailer */}
-      {trailerPlaying && (
-        <button
-          type="button"
-          ref={muteButtonRef}
-          onClick={toggleMute}
-          aria-label={muted ? "Ativar som do trailer" : "Desativar som do trailer"}
-          className="absolute right-4 bottom-[12%] sm:right-[4%] md:bottom-[18%] z-20 flex size-10 md:size-11 items-center justify-center rounded-full border border-white/60 bg-black/30 text-white backdrop-blur-sm transition hover:bg-white/20"
-        >
-          {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
-        </button>
-      )}
+      {/* Controles (som e setas) também somem com o mouse parado */}
+      <div className={`${fadeWhenIdle} ${idle ? "pointer-events-none [&_button]:!pointer-events-none" : ""}`}>
+        {/* Som do trailer */}
+        {trailerPlaying && (
+          <button
+            type="button"
+            ref={muteButtonRef}
+            onClick={toggleMute}
+            aria-label={muted ? "Ativar som do trailer" : "Desativar som do trailer"}
+            className="absolute right-4 bottom-[12%] sm:right-[4%] md:bottom-[18%] z-20 flex size-10 md:size-11 items-center justify-center rounded-full border border-white/60 bg-black/30 text-white backdrop-blur-sm transition hover:bg-white/20"
+          >
+            {muted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
+          </button>
+        )}
 
-      {/* Setas */}
-      {count > 1 && (
-        <>
-          <button
-            type="button"
-            aria-label="Filme anterior"
-            onClick={() => goTo("prev")}
-            className="pointer-events-none absolute left-0 top-[38%] z-20 hidden md:flex h-28 w-14 -translate-y-1/2 items-center justify-center rounded-md bg-gradient-to-r from-black/40 to-transparent text-white opacity-0 transition-opacity group-hover/hero:pointer-events-auto group-hover/hero:opacity-100 group-focus-within/hero:pointer-events-auto group-focus-within/hero:opacity-100"
-          >
-            <ChevronLeft className="size-9" />
-          </button>
-          <button
-            type="button"
-            aria-label="Próximo filme"
-            onClick={() => goTo("next")}
-            className="pointer-events-none absolute right-0 top-[38%] z-20 hidden md:flex h-28 w-14 -translate-y-1/2 items-center justify-center rounded-md bg-gradient-to-l from-black/40 to-transparent text-white opacity-0 transition-opacity group-hover/hero:pointer-events-auto group-hover/hero:opacity-100 group-focus-within/hero:pointer-events-auto group-focus-within/hero:opacity-100"
-          >
-            <ChevronRight className="size-9" />
-          </button>
-        </>
-      )}
+        {/* Setas */}
+        {count > 1 && (
+          <>
+            <button
+              type="button"
+              aria-label="Filme anterior"
+              onClick={() => goTo("prev")}
+              className="pointer-events-none absolute left-0 top-[38%] z-20 hidden md:flex h-28 w-14 -translate-y-1/2 items-center justify-center rounded-md bg-gradient-to-r from-black/40 to-transparent text-white opacity-0 transition-opacity group-hover/hero:pointer-events-auto group-hover/hero:opacity-100 group-focus-within/hero:pointer-events-auto group-focus-within/hero:opacity-100"
+            >
+              <ChevronLeft className="size-9" />
+            </button>
+            <button
+              type="button"
+              aria-label="Próximo filme"
+              onClick={() => goTo("next")}
+              className="pointer-events-none absolute right-0 top-[38%] z-20 hidden md:flex h-28 w-14 -translate-y-1/2 items-center justify-center rounded-md bg-gradient-to-l from-black/40 to-transparent text-white opacity-0 transition-opacity group-hover/hero:pointer-events-auto group-hover/hero:opacity-100 group-focus-within/hero:pointer-events-auto group-focus-within/hero:opacity-100"
+            >
+              <ChevronRight className="size-9" />
+            </button>
+          </>
+        )}
+      </div>
 
       {/* Indicadores */}
       {count > 1 && (
