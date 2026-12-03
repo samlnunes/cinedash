@@ -83,7 +83,7 @@ export function TvDetailsView({ tvId }: TvDetailsViewProps) {
   const watchProviders = watchProvidersData?.results?.BR ?? null;
   const { toggle, isPending: watchlistPending } = useToggleWatchlist();
   const inList = useIsInWatchlist(tvId);
-  const { data: existing } = useHasRequested(tvId);
+  const { data: existing } = useHasRequested(tvId, "tv");
   const { data: jellyfin } = useJellyfinAvailability(tvId);
   const [requestModalOpen, setRequestModalOpen] = useState(false);
   const [postModalOpen, setPostModalOpen] = useState(false);
@@ -256,6 +256,7 @@ export function TvDetailsView({ tvId }: TvDetailsViewProps) {
             </Button>
             <RequestModal
               movie={movieForRequest}
+              mediaType="tv"
               open={requestModalOpen}
               onOpenChange={setRequestModalOpen}
             />

@@ -14,25 +14,34 @@ import { posterUrl } from '@/shared/api/tmdb/client'
 import type { Movie } from '@/entities/movie'
 import { useCreateRequest } from '../hooks/use-requests'
 
+type RequestableMedia = Movie & { media_type?: string; name?: string; first_air_date?: string }
+
 interface RequestModalProps {
-  movie: Movie | null
+  movie: RequestableMedia | null
+  /** Tipo explícito; se omitido, usa `movie.media_type` (TMDB multi) e cai em 'movie'. */
+  mediaType?: 'movie' | 'tv'
   open: boolean
   onOpenChange: (open: boolean) => void
 }
 
-export function RequestModal({ movie, open, onOpenChange }: RequestModalProps) {
+export function RequestModal({ movie, mediaType, open, onOpenChange }: RequestModalProps) {
   const [note, setNote] = useState('')
   const createRequest = useCreateRequest()
 
   if (!movie) return null
 
+  const type: 'movie' | 'tv' = mediaType ?? (movie.media_type === 'tv' ? 'tv' : 'movie')
+  const isTv = type === 'tv'
+  const title = isTv ? (movie.name ?? movie.title) : movie.title
+  const date = isTv ? (movie.first_air_date ?? movie.release_date) : movie.release_date
+
   const handleSubmit = async () => {
     await createRequest.mutateAsync({
       tmdb_id: movie.id,
-      media_type: 'movie',
-      title: movie.title,
+      media_type: type,
+      title,
       poster_path: movie.poster_path,
-      year: movie.release_date?.slice(0, 4) ?? null,
+      year: date?.slice(0, 4) ?? null,
       vote_average: movie.vote_average,
       note: note.trim() || null,
     })
@@ -45,23 +54,23 @@ export function RequestModal({ movie, open, onOpenChange }: RequestModalProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md" onOpenAutoFocus={(e) => e.preventDefault()}>
         <DialogHeader>
-          <DialogTitle>Pedir filme</DialogTitle>
+          <DialogTitle>{isTv ? 'Pedir série' : 'Pedir filme'}</DialogTitle>
           <DialogDescription>
-            Solicite a adição deste filme ao servidor.
+            {isTv ? 'Solicite a adição desta série (todas as temporadas) ao servidor.' : 'Solicite a adição deste filme ao servidor.'}
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex gap-4">
           <img
             src={posterUrl(movie.poster_path, 'w185')}
-            alt={movie.title}
+            alt={title}
             className="h-36 w-24 rounded object-cover"
           />
           <div className="flex flex-col gap-1">
-            <p className="font-medium">{movie.title}</p>
-            {movie.release_date && (
+            <p className="font-medium">{title}</p>
+            {date && (
               <p className="text-sm text-muted-foreground">
-                {movie.release_date.slice(0, 4)}
+                {date.slice(0, 4)}
               </p>
             )}
             <p className="text-sm text-muted-foreground">

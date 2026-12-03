@@ -71,8 +71,10 @@ export function useCancelRequest() {
   })
 }
 
-export function useHasRequested(tmdbId: number) {
+export function useHasRequested(tmdbId: number, mediaType: 'movie' | 'tv' = 'movie') {
   const { data: requests, ...rest } = useMyRequests()
-  const existing = requests?.find((r) => r.tmdb_id === tmdbId) ?? null
+  // filme e série podem ter o mesmo id numérico no TMDB
+  const existing =
+    requests?.find((r) => r.tmdb_id === tmdbId && (r.media_type ?? 'movie') === mediaType) ?? null
   return { data: existing, ...rest }
 }

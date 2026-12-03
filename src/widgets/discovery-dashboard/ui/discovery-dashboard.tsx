@@ -32,6 +32,7 @@ import { posterUrl } from "@/shared/api/tmdb/client";
 const JELLYFIN_URL = import.meta.env.VITE_JELLYFIN_URL;
 
 const SKELETON_COUNT = 12;
+const AUTOPLAY_MS = 7000;
 
 export function DiscoveryDashboard() {
   const {
@@ -232,23 +233,29 @@ function RecentOnServer({ movies }: { movies: RecentJellyfinMovie[] }) {
   const movie = movies[current];
   const tmdb = tmdbData?.[current];
 
+  const [paused, setPaused] = useState(false);
+  const count = movies.length;
+
   const goTo = useCallback(
     (dir: "prev" | "next") => {
       setCurrent((i) =>
-        dir === "next"
-          ? (i + 1) % movies.length
-          : (i - 1 + movies.length) % movies.length,
+        dir === "next" ? (i + 1) % count : (i - 1 + count) % count,
       );
     },
-    [movies.length],
+    [count],
   );
 
-  // Auto-rotate
+  // Auto-rotate: pausa com mouse/foco em cima e reinicia a contagem a cada troca
+  // (antes o intervalo seguia rodando e pulava logo depois de um clique manual).
   useEffect(() => {
-    if (movies.length <= 1) return;
-    const timer = setInterval(() => goTo("next"), 6000);
-    return () => clearInterval(timer);
-  }, [movies.length, goTo]);
+    if (count <= 1 || paused) return;
+    const timer = setTimeout(() => goTo("next"), AUTOPLAY_MS);
+    return () => clearTimeout(timer);
+  }, [count, paused, current, goTo]);
+
+  useEffect(() => {
+    if (current >= count) setCurrent(0);
+  }, [count, current]);
 
   if (!movie) return null;
 
@@ -262,14 +269,29 @@ function RecentOnServer({ movies }: { movies: RecentJellyfinMovie[] }) {
   const genres = tmdb?.genres?.slice(0, 3);
 
   return (
-    <div
-      className="relative left-1/2 -ml-[50vw] w-screen -mt-6 mb-2"
+    <section
+      aria-roledescription="carrossel"
+      aria-label="Adicionados recentemente ao servidor"
+      tabIndex={0}
+      className="group/hero relative left-1/2 -ml-[50vw] w-screen -mt-6 mb-2 outline-none"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) setPaused(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowRight") goTo("next");
+        if (e.key === "ArrowLeft") goTo("prev");
+      }}
       onTouchStart={(e) => {
         touchStart.current = e.touches[0].clientX;
+        setPaused(true);
       }}
       onTouchEnd={(e) => {
         const diff = touchStart.current - e.changedTouches[0].clientX;
         if (Math.abs(diff) > 50) goTo(diff > 0 ? "next" : "prev");
+        setPaused(false);
       }}
     >
       {/* Backdrop */}
@@ -287,6 +309,28 @@ function RecentOnServer({ movies }: { movies: RecentJellyfinMovie[] }) {
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
         <div className="absolute inset-0 bg-gradient-to-r from-background/80 via-transparent to-transparent" />
       </div>
+
+      {/* Setas */}
+      {count > 1 && (
+        <>
+          <button
+            type="button"
+            aria-label="Filme anterior"
+            onClick={() => goTo("prev")}
+            className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-10 flex size-9 sm:size-11 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm transition hover:bg-black/70 sm:opacity-0 sm:group-hover/hero:opacity-100 sm:group-focus-within/hero:opacity-100"
+          >
+            <ChevronLeft className="size-5 sm:size-6" />
+          </button>
+          <button
+            type="button"
+            aria-label="Próximo filme"
+            onClick={() => goTo("next")}
+            className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-10 flex size-9 sm:size-11 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm transition hover:bg-black/70 sm:opacity-0 sm:group-hover/hero:opacity-100 sm:group-focus-within/hero:opacity-100"
+          >
+            <ChevronRight className="size-5 sm:size-6" />
+          </button>
+        </>
+      )}
 
       {/* Content */}
       <div className="absolute bottom-0 inset-x-0 pb-6">
@@ -344,23 +388,32 @@ function RecentOnServer({ movies }: { movies: RecentJellyfinMovie[] }) {
             </div>
           </div>
 
-          {/* Dots */}
-          {movies.length > 1 && (
-            <div className="flex items-center justify-center gap-1.5 mt-4">
-              {movies.map((_, i) => (
+          {/* Indicadores (área de clique maior que o traço visível) */}
+          {count > 1 && (
+            <div className="flex items-center justify-center mt-3">
+              {movies.map((m, i) => (
                 <button
-                  key={i}
+                  key={m.tmdb_id}
+                  type="button"
+                  aria-label={`Ir para ${tmdbData?.[i]?.title ?? m.title}`}
+                  aria-current={i === current}
                   onClick={() => setCurrent(i)}
-                  className={`h-1 rounded-full transition-all ${
-                    i === current ? "w-6 bg-white" : "w-1.5 bg-white/30"
-                  }`}
-                />
+                  className="group/dot flex h-6 items-center px-1"
+                >
+                  <span
+                    className={`block h-1.5 rounded-full transition-all ${
+                      i === current
+                        ? "w-8 bg-white"
+                        : "w-2.5 bg-white/35 group-hover/dot:bg-white/70"
+                    }`}
+                  />
+                </button>
               ))}
             </div>
           )}
         </div>
       </div>
-    </div>
+    </section>
   );
 }
 

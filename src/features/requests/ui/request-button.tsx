@@ -10,12 +10,13 @@ import { RequestModal } from './request-modal'
 const JELLYFIN_URL = import.meta.env.VITE_JELLYFIN_URL
 
 interface RequestButtonProps {
-  movie: Movie
+  movie: Movie & { media_type?: string; name?: string; first_air_date?: string }
 }
 
 export function RequestButton({ movie }: RequestButtonProps) {
   const [modalOpen, setModalOpen] = useState(false)
-  const { data: existing, isLoading } = useHasRequested(movie.id)
+  const mediaType = movie.media_type === 'tv' ? 'tv' : 'movie'
+  const { data: existing, isLoading } = useHasRequested(movie.id, mediaType)
   const { data: jellyfin } = useJellyfinAvailability(movie.id)
 
   if (isLoading) return null
@@ -47,6 +48,7 @@ export function RequestButton({ movie }: RequestButtonProps) {
       </Button>
       <RequestModal
         movie={movie}
+        mediaType={mediaType}
         open={modalOpen}
         onOpenChange={setModalOpen}
       />
