@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { EyeOff, Heart, MessageCircle, Star, Trash2 } from "lucide-react";
+import { EyeOff, Heart, MessageCircle, PackageCheck, Play, Star, Trash2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
 import {
@@ -25,13 +25,16 @@ import {
 } from "../hooks/use-feed";
 import { ShareStoryButton } from "./share-story";
 import { MentionInput } from "./mention-input";
+import { ReactionBar } from "./reaction-bar";
+import { DigestCard, type DigestMeta } from "./digest-card";
+import { useRateWatchedPost } from "../hooks/use-engagement";
 import { t, uiLocale } from "@/shared/i18n";
 
 interface PostCardProps {
   post: {
     id: string;
     user_id: string;
-    tmdb_id: number;
+    tmdb_id: number | null;
     media_type: string;
     title: string;
     poster_path: string | null;
@@ -39,6 +42,9 @@ interface PostCardProps {
     body: string | null;
     spoiler?: boolean;
     created_at: string;
+    /** manual = escrita pela pessoa; os outros tipos vêm do servidor (cinedash-ops/feed_bot.py). */
+    kind?: "manual" | "watched" | "request_ready" | "digest";
+    meta?: unknown;
     profiles: { display_name: string; avatar_url: string | null } | null;
   };
   /** Abre já com os comentários visíveis (página da publicação). */
@@ -70,7 +76,34 @@ function formatFullDate(dateStr: string): string {
   });
 }
 
-export function PostCard({ post, defaultShowComments = false }: PostCardProps) {
+const JELLYFIN_URL = import.meta.env.VITE_JELLYFIN_URL;
+
+interface WatchedMeta {
+  jellyfin_item_id?: string;
+  episodes?: { s: number; e: number; name?: string }[];
+}
+interface RequestMeta {
+  jellyfin_item_id?: string;
+}
+
+function episodeLabel(eps: { s: number; e: number }[]) {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return eps.map((x) => `T${x.s}E${pad(x.e)}`).join(" · ");
+}
+
+export function PostCard(props: PostCardProps) {
+  if (props.post.kind === "digest") {
+    return <DigestCard post={{ ...props.post, meta: (props.post.meta ?? null) as DigestMeta | null }} />;
+  }
+  return <RegularPostCard {...props} />;
+}
+
+function RegularPostCard({ post, defaultShowComments = false }: PostCardProps) {
+  const kind = post.kind ?? "manual";
+  const watched = kind === "watched" ? ((post.meta ?? {}) as WatchedMeta) : null;
+  const episodes = watched?.episodes ?? [];
+  const reqMeta = kind === "request_ready" ? ((post.meta ?? {}) as RequestMeta) : null;
+  const jellyfinId = watched?.jellyfin_item_id ?? reqMeta?.jellyfin_item_id;
   const [showComments, setShowComments] = useState(defaultShowComments);
   const [spoilerRevealed, setSpoilerRevealed] = useState(false);
   const hasSpoiler = post.spoiler && !spoilerRevealed;
@@ -100,6 +133,7 @@ export function PostCard({ post, defaultShowComments = false }: PostCardProps) {
         language: "pt-BR",
       }),
     staleTime: 1000 * 60 * 60,
+    enabled: post.tmdb_id != null,
   });
   const backdropUrl = tmdbDetail?.backdrop_path
     ? `${IMAGE_BASE}/w780${tmdbDetail.backdrop_path}`
@@ -130,7 +164,17 @@ export function PostCard({ post, defaultShowComments = false }: PostCardProps) {
             <p className="min-w-0 flex-1 text-[15px] leading-snug">
               <span className="font-semibold">{profile?.display_name}</span>{" "}
               <span className="text-muted-foreground">
-                {post.rating != null && post.rating > 0 ? t("avaliou") : t("comentou")}
+                {kind === "watched"
+                  ? episodes.length > 1
+                    ? t("assistiu {n} episódios", { n: episodes.length })
+                    : episodes.length === 1
+                      ? t("assistiu um episódio")
+                      : t("assistiu")
+                  : kind === "request_ready"
+                    ? t("teve o pedido atendido")
+                    : post.rating != null && post.rating > 0
+                      ? t("avaliou")
+                      : t("comentou")}
               </span>
               <span className="text-muted-foreground"> · </span>
               {/* Como no Twitter: a data leva para a página da publicação */}
@@ -158,6 +202,21 @@ export function PostCard({ post, defaultShowComments = false }: PostCardProps) {
               </Button>
             )}
           </div>
+
+          {kind === "request_ready" && (
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-sm font-medium text-emerald-400">
+              <PackageCheck className="size-4" />
+              {t("Chegou! Já dá pra assistir.")}
+            </p>
+          )}
+
+          {episodes.length > 0 && (
+            <p className="text-sm text-muted-foreground">{episodeLabel(episodes)}</p>
+          )}
+
+          {kind === "watched" && isOwner && !(post.rating && post.rating > 0) && post.tmdb_id != null && (
+            <QuickRate postId={post.id} tmdbId={post.tmdb_id} />
+          )}
 
           {/* Texto */}
           {post.body &&
@@ -283,7 +342,20 @@ export function PostCard({ post, defaultShowComments = false }: PostCardProps) {
           <span className="tabular-nums">{comments?.length || 0}</span>
           <span className="sr-only">{t("comentários")}</span>
         </Button>
-        <div className="ml-auto">
+        <ReactionBar postId={post.id} />
+        <div className="ml-auto flex items-center gap-1">
+          {jellyfinId && JELLYFIN_URL && (
+            <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
+              <a
+                href={`${JELLYFIN_URL}/web/index.html#!/details?id=${jellyfinId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Play className="size-3.5 fill-current" />
+                <span className="hidden sm:inline">{t("Assistir")}</span>
+              </a>
+            </Button>
+          )}
           <ShareStoryButton
             title={post.title}
             posterPath={post.poster_path}
@@ -563,6 +635,34 @@ function CommentsSection({
         >
           {t("Enviar")}
         </Button>
+      </div>
+    </div>
+  );
+}
+
+/** Nota com um toque no post automático "assistiu" (só para quem assistiu). */
+function QuickRate({ postId, tmdbId }: { postId: string; tmdbId: number }) {
+  const [hover, setHover] = useState(0);
+  const rate = useRateWatchedPost();
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-yellow-400/30 bg-yellow-400/5 px-3 py-2">
+      <span className="text-sm text-foreground/90">{t("Que nota você dá?")}</span>
+      <div className="flex" onMouseLeave={() => setHover(0)}>
+        {[1, 2, 3, 4, 5].map((v) => (
+          <button
+            key={v}
+            type="button"
+            disabled={rate.isPending}
+            onMouseEnter={() => setHover(v)}
+            onClick={() => rate.mutate({ postId, tmdbId, rating: v })}
+            aria-label={t("Nota {n} de 5", { n: v })}
+            className="p-0.5 transition-transform hover:scale-110"
+          >
+            <Star
+              className={`size-6 ${v <= hover ? "fill-yellow-400 text-yellow-400" : "text-white/30"}`}
+            />
+          </button>
+        ))}
       </div>
     </div>
   );

@@ -1,3 +1,5 @@
 export { useFeed, useCreatePost, usePost } from './hooks/use-feed'
 export { PostCard } from './ui/post-card'
 export { CreatePostModal } from './ui/create-post-modal'
+export { MonthlyLeaders } from './ui/monthly-leaders'
+export { BadgeGrid, FeedPreferences } from './ui/profile-engagement'

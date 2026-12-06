@@ -23,6 +23,7 @@ import { supabase } from "@/lib/supabase";
 import { posterUrl } from "@/shared/api/tmdb/client";
 import { useWatchlist } from "@/features/watchlist";
 import { useMyRequests, RequestCard } from "@/features/requests";
+import { BadgeGrid, FeedPreferences } from "@/features/feed";
 
 async function getCroppedBlob(imageSrc: string, crop: Area): Promise<Blob> {
   const image = new Image();
@@ -86,6 +87,7 @@ export function ProfilePage() {
         .from("posts")
         .select("id, title, poster_path, rating, body, created_at")
         .eq("user_id", profile!.id)
+        .neq("kind", "digest")
         .order("created_at", { ascending: false })
         .limit(4);
       if (error) throw error;
@@ -280,6 +282,16 @@ export function ProfilePage() {
       </dl>
 
       <ServerAccountSection />
+
+      <section className="mt-10 min-w-0">
+        <h2 className="mb-3 text-xl font-semibold tracking-tight">{t("Conquistas")}</h2>
+        <BadgeGrid userId={profile?.id} />
+      </section>
+
+      <section className="mt-10 min-w-0">
+        <h2 className="mb-3 text-xl font-semibold tracking-tight">{t("Feed e avisos")}</h2>
+        <FeedPreferences />
+      </section>
 
       {/* Minha lista */}
       <Section title={t("Minha lista")} to="/watchlist" empty={!watchlist?.length} emptyText={t("Sua lista está vazia.")}>

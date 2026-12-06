@@ -1,3 +1,8 @@
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+/** Tipo da publicação: escrita pela pessoa ou criada pelo servidor (cinedash-ops/feed_bot.py). */
+export type PostKind = 'manual' | 'watched' | 'request_ready' | 'digest'
+
 export interface Database {
   public: {
     Tables: {
@@ -158,7 +163,7 @@ export interface Database {
         Row: {
           id: string
           user_id: string
-          tmdb_id: number
+          tmdb_id: number | null
           media_type: string
           title: string
           poster_path: string | null
@@ -166,11 +171,13 @@ export interface Database {
           body: string | null
           spoiler: boolean
           created_at: string
+          kind: PostKind
+          meta: Json | null
         }
         Insert: {
           id?: string
           user_id: string
-          tmdb_id: number
+          tmdb_id?: number | null
           media_type?: string
           title: string
           poster_path?: string | null
@@ -178,11 +185,13 @@ export interface Database {
           body?: string | null
           spoiler?: boolean
           created_at?: string
+          kind?: PostKind
+          meta?: Json | null
         }
         Update: {
           id?: string
           user_id?: string
-          tmdb_id?: number
+          tmdb_id?: number | null
           media_type?: string
           title?: string
           poster_path?: string | null
@@ -190,6 +199,8 @@ export interface Database {
           body?: string | null
           spoiler?: boolean
           created_at?: string
+          kind?: PostKind
+          meta?: Json | null
         }
         Relationships: [
           {
@@ -200,6 +211,71 @@ export interface Database {
             referencedColumns: ['id']
           },
         ]
+      }
+      post_reactions: {
+        Row: {
+          id: string
+          post_id: string
+          user_id: string
+          emoji: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          post_id: string
+          user_id: string
+          emoji: string
+          created_at?: string
+        }
+        Update: {
+          post_id?: string
+          user_id?: string
+          emoji?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'post_reactions_post_id_fkey'
+            columns: ['post_id']
+            isOneToOne: false
+            referencedRelation: 'posts'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'post_reactions_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      user_settings: {
+        Row: {
+          user_id: string
+          auto_post: boolean
+          whatsapp: string | null
+          whatsapp_optin: boolean
+          last_nudge_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          user_id: string
+          auto_post?: boolean
+          whatsapp?: string | null
+          whatsapp_optin?: boolean
+          last_nudge_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          user_id?: string
+          auto_post?: boolean
+          whatsapp?: string | null
+          whatsapp_optin?: boolean
+          last_nudge_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
       }
       post_likes: {
         Row: {

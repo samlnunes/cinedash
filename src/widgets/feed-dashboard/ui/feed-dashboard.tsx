@@ -3,7 +3,7 @@ import { MessageSquare, Search } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
 import { useAuthStore } from "@/features/auth";
 import { PageHeader } from "@/shared/ui/page-header";
-import { useFeed, PostCard } from "@/features/feed";
+import { useFeed, PostCard, MonthlyLeaders } from "@/features/feed";
 import { t } from "@/shared/i18n";
 
 export function FeedDashboard() {
@@ -64,6 +64,8 @@ export function FeedDashboard() {
             {t("Buscar filme")}
           </span>
         </button>
+
+        <MonthlyLeaders />
 
         <div className="mt-6 divide-y divide-border overflow-hidden rounded-2xl border bg-card/60">
           {isLoading &&
