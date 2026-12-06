@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, Sparkles, Star } from "lucide-react";
+import { CalendarDays, MessageCircle, Sparkles, Star, Tv } from "lucide-react";
 import { posterUrl } from "@/shared/api/tmdb/client";
 import { t, uiLocale } from "@/shared/i18n";
 import { ReactionBar } from "./reaction-bar";
@@ -69,14 +69,14 @@ export function DigestCard({
   const m = post.meta;
   if (!m) return null;
   const leaders = [
-    { label: t("Maratonista"), emoji: "📺", l: m.leaders?.watcher, unit: (n: number) => (n === 1 ? t("1 assistido") : t("{n} assistidos", { n })) },
-    { label: t("Crítico"), emoji: "⭐", l: m.leaders?.critic, unit: (n: number) => (n === 1 ? t("1 nota") : t("{n} notas", { n })) },
-    { label: t("Papo bom"), emoji: "💬", l: m.leaders?.talker, unit: (n: number) => (n === 1 ? t("1 comentário") : t("{n} comentários", { n })) },
+    { label: t("Maratonista"), Icon: Tv, l: m.leaders?.watcher, unit: (n: number) => (n === 1 ? t("1 assistido") : t("{n} assistidos", { n })) },
+    { label: t("Crítico"), Icon: Star, l: m.leaders?.critic, unit: (n: number) => (n === 1 ? t("1 nota") : t("{n} notas", { n })) },
+    { label: t("Papo bom"), Icon: MessageCircle, l: m.leaders?.talker, unit: (n: number) => (n === 1 ? t("1 comentário") : t("{n} comentários", { n })) },
   ].filter((x) => x.l);
 
   return (
-    <article className="px-4 py-5 sm:px-6">
-      <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.07] to-transparent p-4 sm:p-5">
+    <article className="overflow-hidden rounded-3xl border border-white/15 bg-gradient-to-br from-white/[0.09] via-card to-card">
+      <div className="p-4 sm:p-6">
         <div className="flex items-center gap-3">
           <span className="flex size-10 items-center justify-center rounded-full bg-white text-black">
             <Sparkles className="size-5" />
@@ -128,8 +128,8 @@ export function DigestCard({
             <div className="grid gap-2 sm:grid-cols-3">
               {leaders.map((x) => (
                 <div key={x.label} className="rounded-xl bg-white/[0.05] px-3 py-2">
-                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                    {x.emoji} {x.label}
+                  <p className="flex items-center gap-1 text-[11px] uppercase tracking-wide text-muted-foreground">
+                    <x.Icon className="size-3.5" aria-hidden /> {x.label}
                   </p>
                   <p className="truncate text-sm font-semibold">{x.l!.display_name}</p>
                   <p className="text-xs text-muted-foreground">{x.unit(x.l!.value)}</p>
@@ -138,9 +138,9 @@ export function DigestCard({
             </div>
           </section>
         )}
-      </div>
-      <div className="mt-2">
-        <ReactionBar postId={post.id} />
+        <div className="-ml-2 mt-5 border-t border-white/10 pt-3">
+          <ReactionBar postId={post.id} />
+        </div>
       </div>
     </article>
   );

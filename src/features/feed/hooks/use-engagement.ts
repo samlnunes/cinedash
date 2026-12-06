@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/features/auth'
 
 /** Reações rápidas, na ordem em que aparecem. Precisa bater com o CHECK da tabela post_reactions. */
-export const REACTIONS = ['😂', '😱', '🔥', '😢', '👎'] as const
+export const REACTIONS = ['❤️', '😂', '😱', '🔥', '😢', '👎'] as const
 export type Reaction = (typeof REACTIONS)[number]
 
 const keys = {
@@ -188,7 +188,6 @@ export function useMonthlyLeaders() {
 
 export interface Badge {
   id: string
-  emoji: string
   title: string
   hint: string
   earned: boolean
@@ -217,17 +216,17 @@ export function useBadges(userId: string | undefined) {
       const nComments = comments.count ?? 0
       const nRequests = requests.count ?? 0
 
-      const b = (id: string, emoji: string, title: string, hint: string, progress: number, goal: number): Badge => ({
-        id, emoji, title, hint, progress: Math.min(progress, goal), goal, earned: progress >= goal,
+      const b = (id: string, title: string, hint: string, progress: number, goal: number): Badge => ({
+        id, title, hint, progress: Math.min(progress, goal), goal, earned: progress >= goal,
       })
       return [
-        b('first-post', '🍿', 'Estreia', 'Publique sua primeira opinião', written, 1),
-        b('cinephile', '🎬', 'Cinéfilo', 'Assista 10 filmes', movies, 10),
-        b('cinephile-50', '🏆', 'Cinéfilo de carteirinha', 'Assista 50 filmes', movies, 50),
-        b('binge', '📺', 'Maratonista', 'Assista 50 episódios', episodes, 50),
-        b('critic', '⭐', 'Crítico', 'Dê nota para 10 títulos', rated, 10),
-        b('talker', '💬', 'Papo bom', 'Faça 20 comentários', nComments, 20),
-        b('curator', '📦', 'Curador', 'Tenha 5 pedidos atendidos', nRequests, 5),
+        b('first-post', 'Estreia', 'Publique sua primeira opinião', written, 1),
+        b('cinephile', 'Cinéfilo', 'Assista 10 filmes', movies, 10),
+        b('cinephile-50', 'Cinéfilo de carteirinha', 'Assista 50 filmes', movies, 50),
+        b('binge', 'Maratonista', 'Assista 50 episódios', episodes, 50),
+        b('critic', 'Crítico', 'Dê nota para 10 títulos', rated, 10),
+        b('talker', 'Papo bom', 'Faça 20 comentários', nComments, 20),
+        b('curator', 'Curador', 'Tenha 5 pedidos atendidos', nRequests, 5),
       ]
     },
     enabled: !!userId,

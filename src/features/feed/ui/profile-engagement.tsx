@@ -1,9 +1,21 @@
 import { useEffect, useState } from "react";
+import type { LucideIcon } from "lucide-react";
+import { Clapperboard, MessageCircle, PackageCheck, Popcorn, Star, Trophy, Tv } from "lucide-react";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Input } from "@/shared/ui/input";
 import { Button } from "@/shared/ui/button";
 import { t } from "@/shared/i18n";
 import { useBadges, useMySettings, useUpdateSettings } from "../hooks/use-engagement";
+
+const BADGE_ICONS: Record<string, LucideIcon> = {
+  "first-post": Popcorn,
+  cinephile: Clapperboard,
+  "cinephile-50": Trophy,
+  binge: Tv,
+  critic: Star,
+  talker: MessageCircle,
+  curator: PackageCheck,
+};
 
 /** Conquistas da pessoa: as ganhas acesas, as outras com o progresso. */
 export function BadgeGrid({ userId }: { userId: string | undefined }) {
@@ -17,9 +29,17 @@ export function BadgeGrid({ userId }: { userId: string | undefined }) {
           title={t(b.hint)}
           className={`rounded-2xl border px-3 py-3 ${b.earned ? "border-white/25 bg-white/[0.07]" : "opacity-60"}`}
         >
-          <div className={`text-2xl ${b.earned ? "" : "grayscale"}`} aria-hidden>
-            {b.emoji}
-          </div>
+          {(() => {
+            const Icon = BADGE_ICONS[b.id] ?? Star;
+            return (
+              <span
+                className={`flex size-9 items-center justify-center rounded-full ${b.earned ? "bg-white text-black" : "bg-white/10 text-muted-foreground"}`}
+                aria-hidden
+              >
+                <Icon className="size-4" />
+              </span>
+            );
+          })()}
           <p className="mt-1 text-sm font-semibold leading-tight">{t(b.title)}</p>
           <p className="text-xs text-muted-foreground">{t(b.hint)}</p>
           {!b.earned && (

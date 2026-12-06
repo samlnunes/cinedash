@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import type { PostKind } from '@/lib/database.types'
 import { useAuthStore } from '@/features/auth'
-import { t } from '@/shared/i18n'
 
 const feedKeys = {
   all: ['feed'] as const,
@@ -9,15 +9,27 @@ const feedKeys = {
   profiles: ['profiles', 'all'] as const,
 }
 
-export function useFeed() {
+/** Filtro das abas do feed. */
+export type FeedFilter = 'all' | 'reviews' | 'activity'
+
+const FILTER_KINDS: Record<FeedFilter, PostKind[] | null> = {
+  all: null,
+  reviews: ['manual'],
+  activity: ['watched', 'request_ready'],
+}
+
+export function useFeed(filter: FeedFilter = 'all') {
   return useInfiniteQuery({
-    queryKey: feedKeys.all,
+    queryKey: [...feedKeys.all, filter],
     queryFn: async ({ pageParam = 0 }) => {
-      const { data, error } = await supabase
+      let q = supabase
         .from('posts')
         .select('*, profiles(display_name, avatar_url)')
         .order('created_at', { ascending: false })
         .range(pageParam, pageParam + 19)
+      const kinds = FILTER_KINDS[filter]
+      if (kinds) q = q.in('kind', kinds)
+      const { data, error } = await q
 
       if (error) throw error
       return data
@@ -192,58 +204,6 @@ export function useAddComment() {
     },
     onSuccess: (_, { postId }) => {
       queryClient.invalidateQueries({ queryKey: feedKeys.comments(postId) })
-    },
-  })
-}
-
-export function usePostLikes(postId: string) {
-  const userId = useAuthStore((s) => s.user?.id)
-
-  return useQuery({
-    queryKey: ['feed', 'likes', postId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('post_likes')
-        .select('user_id, profiles(display_name, avatar_url)')
-        .eq('post_id', postId)
-
-      if (error) throw error
-      return {
-        count: data.length,
-        hasLiked: data.some((l) => l.user_id === userId),
-        users: data.map((l) => ({
-          user_id: l.user_id,
-          display_name: (l.profiles as any)?.display_name ?? t('Usuário'),
-          avatar_url: (l.profiles as any)?.avatar_url ?? null,
-        })),
-      }
-    },
-    enabled: !!userId,
-  })
-}
-
-export function useTogglePostLike() {
-  const queryClient = useQueryClient()
-  const userId = useAuthStore((s) => s.user?.id)
-
-  return useMutation({
-    mutationFn: async ({ postId, hasLiked }: { postId: string; hasLiked: boolean }) => {
-      if (hasLiked) {
-        const { error } = await supabase
-          .from('post_likes')
-          .delete()
-          .eq('post_id', postId)
-          .eq('user_id', userId!)
-        if (error) throw error
-      } else {
-        const { error } = await supabase
-          .from('post_likes')
-          .insert({ post_id: postId, user_id: userId! })
-        if (error) throw error
-      }
-    },
-    onSuccess: (_, { postId }) => {
-      queryClient.invalidateQueries({ queryKey: ['feed', 'likes', postId] })
     },
   })
 }

@@ -2,16 +2,9 @@ import { useState, useCallback } from "react";
 
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { EyeOff, Heart, MessageCircle, PackageCheck, Play, Star, Trash2 } from "lucide-react";
+import { EyeOff, MessageCircle, PackageCheck, Play, Quote, Star, Trash2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/shared/ui/dialog";
 import { posterUrl, tmdbFetch } from "@/shared/api/tmdb/client";
 import { useAuthStore } from "@/features/auth";
 import {
@@ -20,8 +13,6 @@ import {
   useAllProfiles,
   useDeleteComment,
   useDeletePost,
-  usePostLikes,
-  useTogglePostLike,
 } from "../hooks/use-feed";
 import { ShareStoryButton } from "./share-story";
 import { MentionInput } from "./mention-input";
@@ -30,23 +21,25 @@ import { DigestCard, type DigestMeta } from "./digest-card";
 import { useRateWatchedPost } from "../hooks/use-engagement";
 import { t, uiLocale } from "@/shared/i18n";
 
+type Post = {
+  id: string;
+  user_id: string;
+  tmdb_id: number | null;
+  media_type: string;
+  title: string;
+  poster_path: string | null;
+  rating: number | null;
+  body: string | null;
+  spoiler?: boolean;
+  created_at: string;
+  /** manual = escrita pela pessoa; os outros tipos vêm do servidor (cinedash-ops/feed_bot.py). */
+  kind?: "manual" | "watched" | "request_ready" | "digest";
+  meta?: unknown;
+  profiles: { display_name: string; avatar_url: string | null } | null;
+};
+
 interface PostCardProps {
-  post: {
-    id: string;
-    user_id: string;
-    tmdb_id: number | null;
-    media_type: string;
-    title: string;
-    poster_path: string | null;
-    rating: number | null;
-    body: string | null;
-    spoiler?: boolean;
-    created_at: string;
-    /** manual = escrita pela pessoa; os outros tipos vêm do servidor (cinedash-ops/feed_bot.py). */
-    kind?: "manual" | "watched" | "request_ready" | "digest";
-    meta?: unknown;
-    profiles: { display_name: string; avatar_url: string | null } | null;
-  };
+  post: Post;
   /** Abre já com os comentários visíveis (página da publicação). */
   defaultShowComments?: boolean;
 }
@@ -76,7 +69,17 @@ function formatFullDate(dateStr: string): string {
   });
 }
 
+function initialsOf(name: string | undefined | null) {
+  return (name ?? "?")
+    .split(" ")
+    .map((n) => n[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+}
+
 const JELLYFIN_URL = import.meta.env.VITE_JELLYFIN_URL;
+const IMAGE_BASE = import.meta.env.VITE_TMDB_IMAGE_BASE;
 
 interface WatchedMeta {
   jellyfin_item_id?: string;
@@ -91,242 +94,334 @@ function episodeLabel(eps: { s: number; e: number }[]) {
   return eps.map((x) => `T${x.s}E${pad(x.e)}`).join(" · ");
 }
 
-export function PostCard(props: PostCardProps) {
-  if (props.post.kind === "digest") {
-    return <DigestCard post={{ ...props.post, meta: (props.post.meta ?? null) as DigestMeta | null }} />;
-  }
-  return <RegularPostCard {...props} />;
+interface TmdbDetail {
+  backdrop_path: string | null;
+  release_date?: string;
+  first_air_date?: string;
+  runtime?: number;
+  episode_run_time?: number[];
+  number_of_seasons?: number;
+  genres?: { id: number; name: string }[];
 }
 
-function RegularPostCard({ post, defaultShowComments = false }: PostCardProps) {
-  const kind = post.kind ?? "manual";
-  const watched = kind === "watched" ? ((post.meta ?? {}) as WatchedMeta) : null;
-  const episodes = watched?.episodes ?? [];
-  const reqMeta = kind === "request_ready" ? ((post.meta ?? {}) as RequestMeta) : null;
-  const jellyfinId = watched?.jellyfin_item_id ?? reqMeta?.jellyfin_item_id;
-  const [showComments, setShowComments] = useState(defaultShowComments);
-  const [spoilerRevealed, setSpoilerRevealed] = useState(false);
-  const hasSpoiler = post.spoiler && !spoilerRevealed;
-  const { data: comments } = useComments(post.id);
-  const { data: likes } = usePostLikes(post.id);
-  const toggleLike = useTogglePostLike();
-  const deletePost = useDeletePost();
-  const userId = useAuthStore((s) => s.user?.id);
-  const navigate = useNavigate();
-  const isOwner = userId === post.user_id;
-  const profile = post.profiles;
-
-  const initials = (profile?.display_name ?? "?")
-    .split(" ")
-    .map((n) => n[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-
-  const IMAGE_BASE = import.meta.env.VITE_TMDB_IMAGE_BASE;
-  const endpoint =
-    post.media_type === "tv" ? `/tv/${post.tmdb_id}` : `/movie/${post.tmdb_id}`;
-  const { data: tmdbDetail, isLoading: backdropLoading } = useQuery({
-    queryKey: ["feed-backdrop", post.tmdb_id],
-    queryFn: () =>
-      tmdbFetch<{ backdrop_path: string | null }>(endpoint, {
-        language: "pt-BR",
-      }),
+/** Detalhes do TMDB para enfeitar o card (fundo, ano, gêneros, duração). */
+function useTitleDetail(post: Post) {
+  const endpoint = post.media_type === "tv" ? `/tv/${post.tmdb_id}` : `/movie/${post.tmdb_id}`;
+  return useQuery({
+    queryKey: ["feed-detail", post.media_type, post.tmdb_id],
+    queryFn: () => tmdbFetch<TmdbDetail>(endpoint, { language: uiLocale() }),
     staleTime: 1000 * 60 * 60,
     enabled: post.tmdb_id != null,
   });
-  const backdropUrl = tmdbDetail?.backdrop_path
-    ? `${IMAGE_BASE}/w780${tmdbDetail.backdrop_path}`
-    : null;
+}
 
-  const goToDetails = () => {
+function detailLine(post: Post, d: TmdbDetail | undefined) {
+  if (!d) return "";
+  const year = (d.release_date || d.first_air_date || "").slice(0, 4);
+  const genres = (d.genres ?? []).slice(0, 2).map((g) => g.name).join(", ");
+  let length = "";
+  if (post.media_type === "tv") {
+    if (d.number_of_seasons)
+      length = d.number_of_seasons === 1 ? t("1 temporada") : t("{n} temporadas", { n: d.number_of_seasons });
+  } else if (d.runtime) {
+    const h = Math.floor(d.runtime / 60);
+    const m = d.runtime % 60;
+    length = h ? `${h}h ${String(m).padStart(2, "0")}min` : `${m}min`;
+  }
+  return [year, genres, length].filter(Boolean).join(" · ");
+}
+
+function useGoToDetails(post: Post) {
+  const navigate = useNavigate();
+  return () => {
+    if (post.tmdb_id == null) return;
     if (post.media_type === "tv") {
       navigate({ to: "/tv/$tvId", params: { tvId: String(post.tmdb_id) } });
     } else {
-      navigate({
-        to: "/movie/$movieId",
-        params: { movieId: String(post.tmdb_id) },
-      });
+      navigate({ to: "/movie/$movieId", params: { movieId: String(post.tmdb_id) } });
     }
   };
+}
+
+function Stars({ value, size = "size-5" }: { value: number; size?: string }) {
+  return (
+    <div className="flex items-center gap-0.5" aria-label={t("Nota {n} de 5", { n: value })}>
+      {[1, 2, 3, 4, 5].map((v) => (
+        <div key={v} className="relative" aria-hidden>
+          <Star className={`${size} text-white/25`} />
+          {value >= v - 0.5 && (
+            <div className="absolute inset-0 overflow-hidden" style={{ width: value >= v ? "100%" : "50%" }}>
+              <Star className={`${size} fill-yellow-400 text-yellow-400`} />
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TimeLink({ post }: { post: Post }) {
+  return (
+    <Link to="/post/$postId" params={{ postId: post.id }} className="text-muted-foreground hover:underline">
+      <time dateTime={post.created_at} title={formatFullDate(post.created_at)}>
+        {formatRelative(post.created_at)}
+      </time>
+    </Link>
+  );
+}
+
+export function PostCard(props: PostCardProps) {
+  const kind = props.post.kind ?? "manual";
+  if (kind === "digest") {
+    return <DigestCard post={{ ...props.post, meta: (props.post.meta ?? null) as DigestMeta | null }} />;
+  }
+  if (kind === "watched" || kind === "request_ready") return <ActivityCard {...props} />;
+  return <ReviewCard {...props} />;
+}
+
+/* ------------------------------------------------------------------ */
+/* Opinião escrita pela pessoa: o card grande, com a crítica em destaque */
+/* ------------------------------------------------------------------ */
+
+function ReviewCard({ post, defaultShowComments = false }: PostCardProps) {
+  const [spoilerRevealed, setSpoilerRevealed] = useState(false);
+  const hasSpoiler = post.spoiler && !spoilerRevealed;
+  const deletePost = useDeletePost();
+  const userId = useAuthStore((s) => s.user?.id);
+  const isOwner = userId === post.user_id;
+  const profile = post.profiles;
+  const { data: detail } = useTitleDetail(post);
+  const goToDetails = useGoToDetails(post);
+  const backdrop = detail?.backdrop_path ? `${IMAGE_BASE}/w1280${detail.backdrop_path}` : null;
+  const rated = post.rating != null && post.rating > 0;
 
   return (
-    <article className="group/post px-4 py-5 transition-colors hover:bg-white/[0.02] sm:px-6">
-      <div className="flex gap-3 sm:gap-4">
-        <Avatar className="size-11 shrink-0 ring-2 ring-border">
-          <AvatarImage src={profile?.avatar_url ?? undefined} />
-          <AvatarFallback className="text-sm">{initials}</AvatarFallback>
-        </Avatar>
+    <article className="group/post relative overflow-hidden rounded-3xl border border-white/10 bg-card">
+      {/* Fundo do filme, esfumado */}
+      {backdrop && (
+        <img
+          src={backdrop}
+          alt=""
+          aria-hidden
+          loading="lazy"
+          className="pointer-events-none absolute inset-0 size-full object-cover object-top opacity-60"
+        />
+      )}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-card via-card/80 to-card/20" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-card via-card/50 to-transparent" />
 
-        <div className="min-w-0 flex-1 space-y-3">
-          {/* Autor */}
-          <div className="flex items-start gap-2">
-            <p className="min-w-0 flex-1 text-[15px] leading-snug">
-              <span className="font-semibold">{profile?.display_name}</span>{" "}
-              <span className="text-muted-foreground">
-                {kind === "watched"
-                  ? episodes.length > 1
-                    ? t("assistiu {n} episódios", { n: episodes.length })
-                    : episodes.length === 1
-                      ? t("assistiu um episódio")
-                      : t("assistiu")
-                  : kind === "request_ready"
-                    ? t("teve o pedido atendido")
-                    : post.rating != null && post.rating > 0
-                      ? t("avaliou")
-                      : t("comentou")}
-              </span>
-              <span className="text-muted-foreground"> · </span>
-              {/* Como no Twitter: a data leva para a página da publicação */}
-              <Link
-                to="/post/$postId"
-                params={{ postId: post.id }}
-                className="text-muted-foreground hover:underline"
-              >
-                <time dateTime={post.created_at} title={formatFullDate(post.created_at)}>
-                  {formatRelative(post.created_at)}
-                </time>
-              </Link>
-            </p>
-            {isOwner && (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="-mt-1 text-muted-foreground opacity-60 hover:bg-destructive/10 hover:text-destructive hover:opacity-100"
-                onClick={() => deletePost.mutate(post.id)}
-                disabled={deletePost.isPending}
-                aria-label={t("Excluir publicação")}
-                title={t("Excluir publicação")}
-              >
-                <Trash2 className="size-4" />
-              </Button>
-            )}
-          </div>
-
-          {kind === "request_ready" && (
-            <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-sm font-medium text-emerald-400">
-              <PackageCheck className="size-4" />
-              {t("Chegou! Já dá pra assistir.")}
-            </p>
+      <div className="relative p-4 sm:p-6">
+        {/* Autor */}
+        <header className="flex items-center gap-3">
+          <Avatar className="size-10 ring-2 ring-white/15">
+            <AvatarImage src={profile?.avatar_url ?? undefined} />
+            <AvatarFallback className="text-sm">{initialsOf(profile?.display_name)}</AvatarFallback>
+          </Avatar>
+          <p className="min-w-0 flex-1 text-sm leading-tight">
+            <span className="font-semibold">{profile?.display_name}</span>
+            <span className="block text-muted-foreground">
+              {rated ? t("avaliou") : t("comentou")} · <TimeLink post={post} />
+            </span>
+          </p>
+          {isOwner && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="text-muted-foreground opacity-0 transition-opacity hover:bg-destructive/10 hover:text-destructive group-hover/post:opacity-100 focus-visible:opacity-100"
+              onClick={() => deletePost.mutate(post.id)}
+              disabled={deletePost.isPending}
+              aria-label={t("Excluir publicação")}
+              title={t("Excluir publicação")}
+            >
+              <Trash2 className="size-4" />
+            </Button>
           )}
+        </header>
 
-          {episodes.length > 0 && (
-            <p className="text-sm text-muted-foreground">{episodeLabel(episodes)}</p>
-          )}
-
-          {kind === "watched" && isOwner && !(post.rating && post.rating > 0) && post.tmdb_id != null && (
-            <QuickRate postId={post.id} tmdbId={post.tmdb_id} />
-          )}
-
-          {/* Texto */}
-          {post.body &&
-            (hasSpoiler ? (
-              <button
-                type="button"
-                onClick={() => setSpoilerRevealed(true)}
-                className="flex w-full items-center gap-2 rounded-lg border border-dashed border-destructive/40 bg-destructive/5 px-4 py-3 text-left transition-colors hover:bg-destructive/10"
-              >
-                <EyeOff className="size-4 shrink-0 text-destructive" />
-                <span className="text-sm font-medium text-destructive">
-                  {t("Contém spoiler — toque para revelar")}
-                </span>
-              </button>
-            ) : (
-              <ExpandableText text={post.body} />
-            ))}
-
-          {/* Filme anexado */}
+        <div className="mt-4 flex gap-4 sm:gap-6">
+          {/* Pôster */}
           <button
             type="button"
             onClick={goToDetails}
             aria-label={t("Abrir detalhes de {title}", { title: post.title })}
-            className="group/media relative block aspect-[16/8] w-full cursor-pointer overflow-hidden rounded-xl border border-white/10 bg-muted text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="w-24 shrink-0 self-start outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-36"
           >
-            {backdropLoading ? (
-              <div className="size-full animate-pulse bg-muted" />
-            ) : backdropUrl ? (
-              <img
-                src={backdropUrl}
-                alt=""
-                loading="lazy"
-                className="size-full object-cover transition-transform duration-700 group-hover/media:scale-[1.03]"
-              />
-            ) : (
-              <img
-                src={posterUrl(post.poster_path, "w342")}
-                alt=""
-                aria-hidden
-                className="absolute inset-0 size-full scale-125 object-cover opacity-50 blur-2xl"
-              />
-            )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
-            <div className="absolute inset-x-0 bottom-0 flex items-end gap-3 p-4">
-              {post.poster_path && (
-                <img
-                  src={posterUrl(post.poster_path, "w185")}
-                  alt=""
-                  loading="lazy"
-                  className="hidden aspect-[2/3] w-14 shrink-0 rounded-md object-cover shadow-lg ring-1 ring-white/20 sm:block"
-                />
-              )}
-              <div className="min-w-0">
-                <p className="font-heading text-lg font-bold leading-tight text-white drop-shadow line-clamp-2 sm:text-xl">
-                  {post.title}
-                </p>
-                {post.rating != null && post.rating > 0 && (
-                  <div
-                    className="mt-1.5 flex items-center gap-2"
-                    aria-label={t("Nota {n} de 5", { n: post.rating })}
-                  >
-                    <div className="flex items-center gap-0.5" aria-hidden>
-                      {[1, 2, 3, 4, 5].map((v) => (
-                        <div key={v} className="relative">
-                          <Star className="size-4 text-white/30" />
-                          {post.rating! >= v - 0.5 && (
-                            <div
-                              className="absolute inset-0 overflow-hidden"
-                              style={{ width: post.rating! >= v ? "100%" : "50%" }}
-                            >
-                              <Star className="size-4 fill-yellow-400 text-yellow-400" />
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                    <span className="text-sm font-semibold text-white/90 tabular-nums">
-                      {post.rating.toFixed(1)}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
+            <img
+              src={posterUrl(post.poster_path, "w342")}
+              alt=""
+              loading="lazy"
+              className="aspect-[2/3] w-full rounded-xl object-cover shadow-2xl shadow-black/60 ring-1 ring-white/15 transition-transform duration-500 hover:scale-[1.03]"
+            />
           </button>
+
+          <div className="min-w-0 flex-1 space-y-3">
+            <div>
+              <button
+                type="button"
+                onClick={goToDetails}
+                className="text-left font-heading text-xl font-bold leading-tight hover:underline sm:text-2xl"
+              >
+                {post.title}
+              </button>
+              {detail && <p className="mt-1 text-sm text-muted-foreground">{detailLine(post, detail)}</p>}
+            </div>
+
+            {rated && (
+              <div className="flex items-center gap-2">
+                <Stars value={post.rating!} />
+                <span className="text-lg font-bold tabular-nums">{post.rating!.toFixed(1)}</span>
+              </div>
+            )}
+
+            {post.body &&
+              (hasSpoiler ? (
+                <button
+                  type="button"
+                  onClick={() => setSpoilerRevealed(true)}
+                  className="flex w-full items-center gap-2 rounded-xl border border-dashed border-destructive/40 bg-destructive/10 px-4 py-3 text-left backdrop-blur transition-colors hover:bg-destructive/15"
+                >
+                  <EyeOff className="size-4 shrink-0 text-destructive" />
+                  <span className="text-sm font-medium text-destructive">
+                    {t("Contém spoiler — toque para revelar")}
+                  </span>
+                </button>
+              ) : (
+                <div className="relative pl-6">
+                  <Quote className="absolute left-0 top-0.5 size-4 rotate-180 text-white/30" aria-hidden />
+                  <ExpandableText text={post.body} large />
+                </div>
+              ))}
+          </div>
         </div>
+
+        <PostFooter post={post} defaultShowComments={defaultShowComments} showStory />
+      </div>
+    </article>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Atividade automática ("assistiu", "chegou o pedido"): linha compacta */
+/* ------------------------------------------------------------------ */
+
+function ActivityCard({ post, defaultShowComments = false }: PostCardProps) {
+  const kind = post.kind!;
+  const userId = useAuthStore((s) => s.user?.id);
+  const isOwner = userId === post.user_id;
+  const profile = post.profiles;
+  const goToDetails = useGoToDetails(post);
+  const { data: detail } = useTitleDetail(post);
+  const watched = kind === "watched" ? ((post.meta ?? {}) as WatchedMeta) : null;
+  const episodes = watched?.episodes ?? [];
+  const jellyfinId = ((post.meta ?? {}) as WatchedMeta & RequestMeta).jellyfin_item_id;
+  const ready = kind === "request_ready";
+
+  const verb = ready
+    ? t("pediu e já chegou")
+    : episodes.length > 1
+      ? t("assistiu {n} episódios de", { n: episodes.length })
+      : episodes.length === 1
+        ? t("assistiu um episódio de")
+        : t("assistiu");
+
+  return (
+    <article className="rounded-2xl border border-white/10 bg-card/60 p-3 sm:p-4">
+      <div className="flex items-start gap-3">
+        <div className="relative shrink-0">
+          <Avatar className="size-10 ring-2 ring-white/10">
+            <AvatarImage src={profile?.avatar_url ?? undefined} />
+            <AvatarFallback className="text-sm">{initialsOf(profile?.display_name)}</AvatarFallback>
+          </Avatar>
+          <span
+            className={`absolute -bottom-1 -right-1 flex size-5 items-center justify-center rounded-full ring-2 ring-card ${
+              ready ? "bg-emerald-500 text-black" : "bg-white text-black"
+            }`}
+            aria-hidden
+          >
+            {ready ? <PackageCheck className="size-3" /> : <Play className="size-2.5 fill-current" />}
+          </span>
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] leading-snug">
+            <span className="font-semibold">{profile?.display_name}</span>{" "}
+            <span className="text-muted-foreground">{verb}</span>{" "}
+            <button type="button" onClick={goToDetails} className="font-semibold hover:underline">
+              {post.title}
+            </button>
+          </p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {[episodes.length > 0 ? episodeLabel(episodes) : detailLine(post, detail)].filter(Boolean).join(" · ")}
+            {(episodes.length > 0 || detail) && " · "}
+            <TimeLink post={post} />
+          </p>
+
+          {ready && (
+            <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-medium text-emerald-400">
+              {t("Chegou! Já dá pra assistir.")}
+            </p>
+          )}
+
+          {kind === "watched" && post.rating != null && post.rating > 0 && (
+            <div className="mt-2 flex items-center gap-2">
+              <Stars value={post.rating} size="size-4" />
+              <span className="text-sm font-semibold tabular-nums">{post.rating.toFixed(1)}</span>
+            </div>
+          )}
+
+          {kind === "watched" && isOwner && !(post.rating && post.rating > 0) && post.tmdb_id != null && (
+            <div className="mt-2">
+              <QuickRate postId={post.id} tmdbId={post.tmdb_id} />
+            </div>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={goToDetails}
+          aria-label={t("Abrir detalhes de {title}", { title: post.title })}
+          className="shrink-0"
+        >
+          <img
+            src={posterUrl(post.poster_path, "w185")}
+            alt=""
+            loading="lazy"
+            className="aspect-[2/3] w-12 rounded-md object-cover ring-1 ring-white/15 transition-transform hover:scale-105 sm:w-14"
+          />
+        </button>
       </div>
 
-      {/* Actions */}
-      <div className="-ml-2 mt-2 flex items-center gap-1 pl-14 sm:pl-[3.75rem]">
-        <Button
-          variant="ghost"
-          size="sm"
-          className={
-            likes?.hasLiked
-              ? "text-red-500 hover:bg-red-500/10 hover:text-red-500"
-              : "text-muted-foreground hover:bg-red-500/10 hover:text-red-500"
-          }
-          onClick={() =>
-            likes &&
-            toggleLike.mutate({ postId: post.id, hasLiked: likes.hasLiked })
-          }
-          disabled={toggleLike.isPending}
-          aria-pressed={likes?.hasLiked ?? false}
-        >
-          <Heart
-            className={`size-4 transition-transform active:scale-125 ${likes?.hasLiked ? "fill-red-500" : ""}`}
-          />
-          <span className="tabular-nums">{likes?.count || 0}</span>
-          <span className="sr-only">{t("curtidas")}</span>
-        </Button>
+      <div className="pl-[3.25rem]">
+        <PostFooter post={post} defaultShowComments={defaultShowComments} jellyfinId={jellyfinId} compact />
+      </div>
+    </article>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Rodapé comum: curtir, comentar, reagir, assistir, compartilhar      */
+/* ------------------------------------------------------------------ */
+
+function PostFooter({
+  post,
+  defaultShowComments,
+  jellyfinId,
+  showStory,
+  compact,
+}: {
+  post: Post;
+  defaultShowComments: boolean;
+  jellyfinId?: string;
+  showStory?: boolean;
+  compact?: boolean;
+}) {
+  const [showComments, setShowComments] = useState(defaultShowComments);
+  const { data: comments } = useComments(post.id);
+  const nComments = comments?.length ?? 0;
+
+  return (
+    <div className={compact ? "mt-2" : "mt-5 border-t border-white/10 pt-3"}>
+      <div className="-ml-2 flex flex-wrap items-center gap-1">
         <Button
           variant="ghost"
           size="sm"
@@ -337,100 +432,58 @@ function RegularPostCard({ post, defaultShowComments = false }: PostCardProps) {
           }
           onClick={() => setShowComments(!showComments)}
           aria-expanded={showComments}
+          aria-label={t("comentários")}
         >
           <MessageCircle className="size-4" />
-          <span className="tabular-nums">{comments?.length || 0}</span>
-          <span className="sr-only">{t("comentários")}</span>
+          {nComments > 0 ? (
+            <span className="tabular-nums">{nComments}</span>
+          ) : (
+            !compact && <span className="hidden sm:inline">{t("Comentar")}</span>
+          )}
         </Button>
         <ReactionBar postId={post.id} />
+
         <div className="ml-auto flex items-center gap-1">
           {jellyfinId && JELLYFIN_URL && (
-            <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
+            <Button asChild size="sm" className="h-8 rounded-full bg-white px-3 text-black hover:bg-white/90">
               <a
                 href={`${JELLYFIN_URL}/web/index.html#!/details?id=${jellyfinId}`}
                 target="_blank"
                 rel="noopener noreferrer"
               >
                 <Play className="size-3.5 fill-current" />
-                <span className="hidden sm:inline">{t("Assistir")}</span>
+                {t("Assistir")}
               </a>
             </Button>
           )}
-          <ShareStoryButton
-            title={post.title}
-            posterPath={post.poster_path}
-            rating={post.rating}
-            body={post.body}
-            userName={profile?.display_name ?? ""}
-            avatarUrl={profile?.avatar_url ?? null}
-          />
+          {showStory && (
+            <ShareStoryButton
+              title={post.title}
+              posterPath={post.poster_path}
+              rating={post.rating}
+              body={post.body}
+              userName={post.profiles?.display_name ?? ""}
+              avatarUrl={post.profiles?.avatar_url ?? null}
+            />
+          )}
         </div>
       </div>
 
-      {/* Likes summary */}
-      {(likes?.count ?? 0) > 0 && (
-        <Dialog>
-          <DialogTrigger asChild>
-            <button className="block pl-14 pt-1 text-left text-sm text-muted-foreground hover:text-foreground hover:underline sm:pl-[3.75rem]">
-              {t("Curtido por")}{" "}
-              <span className="font-semibold text-foreground">
-                {likes!.users[0]?.display_name}
-              </span>
-              {likes!.count > 1 && (
-                <>
-                  {" "}
-                  {t("e")}{" "}
-                  <span className="font-semibold text-foreground">
-                    {likes!.count - 1 === 1
-                      ? t("outra pessoa")
-                      : t("outras {n} pessoas", { n: likes!.count - 1 })}
-                  </span>
-                </>
-              )}
-            </button>
-          </DialogTrigger>
-          <DialogContent className="max-w-xs">
-            <DialogHeader>
-              <DialogTitle>{t("Curtidas")}</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-3 max-h-60 overflow-y-auto">
-              {likes!.users.map((u) => (
-                <div key={u.user_id} className="flex items-center gap-3">
-                  <Avatar className="size-8">
-                    <AvatarImage src={u.avatar_url ?? undefined} />
-                    <AvatarFallback className="text-xs">
-                      {u.display_name
-                        .split(" ")
-                        .map((w: string) => w[0])
-                        .slice(0, 2)
-                        .join("")
-                        .toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <span className="text-sm font-medium">{u.display_name}</span>
-                </div>
-              ))}
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
-
-      {/* Comments */}
       {showComments && (
-        <div className="mt-3 pl-14 sm:pl-[3.75rem]">
+        <div className="mt-3">
           <CommentsSection postId={post.id} comments={comments as any} />
         </div>
       )}
-    </article>
+    </div>
   );
 }
 
-function ExpandableText({ text }: { text: string }) {
+function ExpandableText({ text, large }: { text: string; large?: boolean }) {
   const [expanded, setExpanded] = useState(false);
-  const isLong = text.length > 200;
+  const isLong = text.length > (large ? 280 : 200);
 
   return (
-    <div className="text-[15px] leading-relaxed text-foreground/90">
+    <div className={large ? "text-base leading-relaxed text-foreground sm:text-[17px]" : "text-[15px] leading-relaxed text-foreground/90"}>
       <p className={`whitespace-pre-line ${!expanded && isLong ? "line-clamp-4" : ""}`}>{text}</p>
       {isLong && (
         <button

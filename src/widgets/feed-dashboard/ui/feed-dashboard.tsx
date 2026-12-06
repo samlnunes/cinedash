@@ -1,14 +1,14 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MessageSquare, Search } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
 import { useAuthStore } from "@/features/auth";
-import { PageHeader } from "@/shared/ui/page-header";
-import { useFeed, PostCard, MonthlyLeaders } from "@/features/feed";
+import { useFeed, PostCard, MonthlyLeaders, type FeedFilter } from "@/features/feed";
 import { t } from "@/shared/i18n";
 
 export function FeedDashboard() {
+  const [filter, setFilter] = useState<FeedFilter>("all");
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } =
-    useFeed();
+    useFeed(filter);
 
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
@@ -40,11 +40,6 @@ export function FeedDashboard() {
 
   return (
     <div className="space-y-8">
-      <PageHeader
-        title="Feed"
-        subtitle={t("Veja o que a comunidade está assistindo.")}
-      />
-
       <div className="mx-auto w-full max-w-2xl">
         {/* Composer: abre a busca para escolher o filme e compartilhar */}
         <button
@@ -67,17 +62,40 @@ export function FeedDashboard() {
 
         <MonthlyLeaders />
 
-        <div className="mt-6 divide-y divide-border overflow-hidden rounded-2xl border bg-card/60">
+        <div role="tablist" className="mt-8 flex gap-1 rounded-full border bg-card/60 p-1">
+          {(
+            [
+              ["all", t("Tudo")],
+              ["reviews", t("Opiniões")],
+              ["activity", t("Atividade")],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={filter === key}
+              onClick={() => setFilter(key)}
+              className={`flex-1 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                filter === key ? "bg-white text-black" : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-4 space-y-4">
           {isLoading &&
             Array.from({ length: 3 }, (_, i) => <PostSkeleton key={i} />)}
 
           {!isLoading && posts.length === 0 && (
-            <div className="flex flex-col items-center gap-4 px-6 py-20 text-center">
+            <div className="flex flex-col items-center gap-4 rounded-3xl border bg-card/60 px-6 py-20 text-center">
               <span className="flex size-16 items-center justify-center rounded-full bg-muted">
                 <MessageSquare className="size-8 text-muted-foreground" />
               </span>
               <p className="text-base text-muted-foreground">
-                {t("Nenhuma publicação ainda. Seja o primeiro!")}
+                {filter === "all" ? t("Nenhuma publicação ainda. Seja o primeiro!") : t("Nada por aqui ainda.")}
               </p>
             </div>
           )}
@@ -107,7 +125,7 @@ function openSearch() {
 
 function PostSkeleton() {
   return (
-    <div className="flex gap-4 px-6 py-5">
+    <div className="flex gap-4 rounded-3xl border bg-card/60 px-6 py-5">
       <div className="size-11 shrink-0 animate-pulse rounded-full bg-muted" />
       <div className="flex-1 space-y-3">
         <div className="h-4 w-1/3 animate-pulse rounded bg-muted" />
