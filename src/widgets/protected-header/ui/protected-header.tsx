@@ -6,6 +6,7 @@ import {
   Home,
   Compass,
   CalendarClock,
+  Clapperboard,
   BookMarked,
   ClipboardList,
   MessageSquare,
@@ -46,6 +47,7 @@ function isImmersive(pathname: string) {
 
 type NavTo =
   | "/"
+  | "/library"
   | "/explore"
   | "/upcoming"
   | "/watchlist"
@@ -61,6 +63,7 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { to: "/", label: t("Início"), icon: Home },
+  { to: "/library", label: t("Catálogo"), icon: Clapperboard },
   { to: "/explore", label: t("Explorar"), icon: Compass },
   { to: "/upcoming", label: t("Em breve"), icon: CalendarClock },
   { to: "/watchlist", label: t("Minha lista"), icon: BookMarked },
@@ -77,7 +80,7 @@ const ADMIN_ITEM: NavItem = {
 /** Abas da barra inferior no celular (as demais ficam no menu do avatar). */
 const MOBILE_TABS: NavTo[] = [
   "/",
-  "/upcoming",
+  "/library",
   "/watchlist",
   "/requests",
   "/feed",
@@ -149,7 +152,7 @@ export function ProtectedHeader() {
             : "bg-background/95 text-foreground shadow-[0_1px_0_0_var(--border)] backdrop-blur-md"
         }`}
       >
-        <div className="flex h-16 items-center gap-6 px-4 sm:px-[4%]">
+        <div className="flex h-16 items-center gap-6 px-4 sm:px-[4%] mt-[var(--safe-top)]">
           <Link to="/" className="shrink-0" aria-label={t("Início")}>
             <img
               src={overlay || effective === "dark" ? LOGO_LIGHT : LOGO_DARK}

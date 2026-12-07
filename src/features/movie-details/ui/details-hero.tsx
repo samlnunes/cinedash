@@ -27,7 +27,7 @@ export function DetailsHero({ backdropPath, posterPath, trailerKey, children }: 
   const art = backdropPath ?? posterPath
 
   return (
-    <section className="relative left-1/2 -ml-[50vw] w-screen -mt-[5.5rem] overflow-hidden bg-black">
+    <section className="relative left-1/2 -ml-[50vw] w-screen -mt-[var(--page-top)] overflow-hidden bg-black">
       {art ? (
         <img
           src={posterUrl(art, 'original')}

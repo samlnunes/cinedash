@@ -212,6 +212,66 @@ export interface Database {
           },
         ]
       }
+      library_items: {
+        Row: {
+          jellyfin_id: string
+          media_type: 'movie' | 'tv'
+          collection: string
+          tmdb_id: number | null
+          title: string
+          year: number | null
+          overview: string | null
+          genres: string[]
+          rating: number | null
+          runtime_min: number | null
+          seasons: number | null
+          official_rating: string | null
+          poster_path: string | null
+          backdrop_path: string | null
+          added_at: string
+          viewers: number
+          synced_at: string
+        }
+        Insert: {
+          jellyfin_id: string
+          media_type: 'movie' | 'tv'
+          collection: string
+          tmdb_id?: number | null
+          title: string
+          year?: number | null
+          overview?: string | null
+          genres?: string[]
+          rating?: number | null
+          runtime_min?: number | null
+          seasons?: number | null
+          official_rating?: string | null
+          poster_path?: string | null
+          backdrop_path?: string | null
+          added_at: string
+          viewers?: number
+          synced_at?: string
+        }
+        Update: {
+          jellyfin_id?: string
+          media_type?: 'movie' | 'tv'
+          collection?: string
+          tmdb_id?: number | null
+          title?: string
+          year?: number | null
+          overview?: string | null
+          genres?: string[]
+          rating?: number | null
+          runtime_min?: number | null
+          seasons?: number | null
+          official_rating?: string | null
+          poster_path?: string | null
+          backdrop_path?: string | null
+          added_at?: string
+          viewers?: number
+          synced_at?: string
+        }
+        Relationships: []
+      }
       post_reactions: {
         Row: {
           id: string

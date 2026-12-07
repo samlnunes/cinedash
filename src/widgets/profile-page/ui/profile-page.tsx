@@ -211,7 +211,7 @@ export function ProfilePage() {
   return (
     <div className="pb-16">
       {/* Capa: mosaico desfocado da sua lista */}
-      <section className="relative left-1/2 -ml-[50vw] -mt-[5.5rem] h-64 w-screen overflow-hidden bg-neutral-900 md:h-80">
+      <section className="relative left-1/2 -ml-[50vw] -mt-[var(--page-top)] h-64 w-screen overflow-hidden bg-neutral-900 md:h-80">
         {coverPosters.length > 0 && (
           <div aria-hidden className="absolute inset-0 grid grid-cols-6 gap-1 opacity-60 md:grid-cols-10">
             {coverPosters.map((p, i) => (

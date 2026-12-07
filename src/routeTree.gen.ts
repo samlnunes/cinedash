@@ -18,6 +18,7 @@ import { Route as ProtectedUpcomingRouteImport } from './pages/_protected/upcomi
 import { Route as ProtectedSeriesRouteImport } from './pages/_protected/series'
 import { Route as ProtectedRequestsRouteImport } from './pages/_protected/requests'
 import { Route as ProtectedProfileRouteImport } from './pages/_protected/profile'
+import { Route as ProtectedLibraryRouteImport } from './pages/_protected/library'
 import { Route as ProtectedFeedRouteImport } from './pages/_protected/feed'
 import { Route as ProtectedExploreRouteImport } from './pages/_protected/explore'
 import { Route as ProtectedDashboardRouteImport } from './pages/_protected/dashboard'
@@ -71,6 +72,11 @@ const ProtectedProfileRoute = ProtectedProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => ProtectedRoute,
 } as any)
+const ProtectedLibraryRoute = ProtectedLibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => ProtectedRoute,
+} as any)
 const ProtectedFeedRoute = ProtectedFeedRouteImport.update({
   id: '/feed',
   path: '/feed',
@@ -118,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof ProtectedDashboardRoute
   '/explore': typeof ProtectedExploreRoute
   '/feed': typeof ProtectedFeedRoute
+  '/library': typeof ProtectedLibraryRoute
   '/profile': typeof ProtectedProfileRoute
   '/requests': typeof ProtectedRequestsRoute
   '/series': typeof ProtectedSeriesRoute
@@ -135,6 +142,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof ProtectedDashboardRoute
   '/explore': typeof ProtectedExploreRoute
   '/feed': typeof ProtectedFeedRoute
+  '/library': typeof ProtectedLibraryRoute
   '/profile': typeof ProtectedProfileRoute
   '/requests': typeof ProtectedRequestsRoute
   '/series': typeof ProtectedSeriesRoute
@@ -155,6 +163,7 @@ export interface FileRoutesById {
   '/_protected/dashboard': typeof ProtectedDashboardRoute
   '/_protected/explore': typeof ProtectedExploreRoute
   '/_protected/feed': typeof ProtectedFeedRoute
+  '/_protected/library': typeof ProtectedLibraryRoute
   '/_protected/profile': typeof ProtectedProfileRoute
   '/_protected/requests': typeof ProtectedRequestsRoute
   '/_protected/series': typeof ProtectedSeriesRoute
@@ -176,6 +185,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/explore'
     | '/feed'
+    | '/library'
     | '/profile'
     | '/requests'
     | '/series'
@@ -193,6 +203,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/explore'
     | '/feed'
+    | '/library'
     | '/profile'
     | '/requests'
     | '/series'
@@ -212,6 +223,7 @@ export interface FileRouteTypes {
     | '/_protected/dashboard'
     | '/_protected/explore'
     | '/_protected/feed'
+    | '/_protected/library'
     | '/_protected/profile'
     | '/_protected/requests'
     | '/_protected/series'
@@ -297,6 +309,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedProfileRouteImport
       parentRoute: typeof ProtectedRoute
     }
+    '/_protected/library': {
+      id: '/_protected/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof ProtectedLibraryRouteImport
+      parentRoute: typeof ProtectedRoute
+    }
     '/_protected/feed': {
       id: '/_protected/feed'
       path: '/feed'
@@ -360,6 +379,7 @@ interface ProtectedRouteChildren {
   ProtectedDashboardRoute: typeof ProtectedDashboardRoute
   ProtectedExploreRoute: typeof ProtectedExploreRoute
   ProtectedFeedRoute: typeof ProtectedFeedRoute
+  ProtectedLibraryRoute: typeof ProtectedLibraryRoute
   ProtectedProfileRoute: typeof ProtectedProfileRoute
   ProtectedRequestsRoute: typeof ProtectedRequestsRoute
   ProtectedSeriesRoute: typeof ProtectedSeriesRoute
@@ -377,6 +397,7 @@ const ProtectedRouteChildren: ProtectedRouteChildren = {
   ProtectedDashboardRoute: ProtectedDashboardRoute,
   ProtectedExploreRoute: ProtectedExploreRoute,
   ProtectedFeedRoute: ProtectedFeedRoute,
+  ProtectedLibraryRoute: ProtectedLibraryRoute,
   ProtectedProfileRoute: ProtectedProfileRoute,
   ProtectedRequestsRoute: ProtectedRequestsRoute,
   ProtectedSeriesRoute: ProtectedSeriesRoute,

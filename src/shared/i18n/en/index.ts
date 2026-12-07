@@ -4,5 +4,6 @@ import { details } from './details'
 import { requests } from './requests'
 import { social } from './social'
 import { server } from './server'
+import { library } from './library'
 
-export const EN: Record<string, string> = { ...browse, ...details, ...requests, ...social, ...server, ...common }
+export const EN: Record<string, string> = { ...browse, ...details, ...requests, ...social, ...server, ...library, ...common }

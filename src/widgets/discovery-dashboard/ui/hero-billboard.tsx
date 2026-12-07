@@ -411,7 +411,7 @@ export function HeroBillboard({ movies }: { movies: RecentJellyfinMovie[] }) {
       aria-roledescription={t("carrossel")}
       aria-label={t("Adicionados recentemente ao servidor")}
       tabIndex={0}
-      className={`group/hero relative left-1/2 -ml-[50vw] w-screen -mt-[5.5rem] mb-4 overflow-hidden outline-none [container-type:size] h-[75svh] min-h-[440px] md:h-[100svh] md:min-h-[520px]`}
+      className={`group/hero relative left-1/2 -ml-[50vw] w-screen -mt-[var(--page-top)] mb-4 overflow-hidden outline-none [container-type:size] h-[75svh] min-h-[440px] md:h-[100svh] md:min-h-[520px]`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
