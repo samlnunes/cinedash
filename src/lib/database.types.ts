@@ -212,6 +212,18 @@ export interface Database {
           },
         ]
       }
+      continue_watching: {
+        Row: { user_id: string; items: Json; updated_at: string }
+        Insert: { user_id: string; items?: Json; updated_at?: string }
+        Update: { user_id?: string; items?: Json; updated_at?: string }
+        Relationships: []
+      }
+      year_review: {
+        Row: { id: number; year: number; user_id: string | null; data: Json; updated_at: string }
+        Insert: { id?: number; year: number; user_id?: string | null; data: Json; updated_at?: string }
+        Update: { id?: number; year?: number; user_id?: string | null; data?: Json; updated_at?: string }
+        Relationships: []
+      }
       library_items: {
         Row: {
           jellyfin_id: string
@@ -230,6 +242,7 @@ export interface Database {
           backdrop_path: string | null
           added_at: string
           viewers: number
+          quality: Json | null
           synced_at: string
         }
         Insert: {
@@ -249,6 +262,7 @@ export interface Database {
           backdrop_path?: string | null
           added_at: string
           viewers?: number
+          quality?: Json | null
           synced_at?: string
         }
         Update: {
@@ -268,6 +282,7 @@ export interface Database {
           backdrop_path?: string | null
           added_at?: string
           viewers?: number
+          quality?: Json | null
           synced_at?: string
         }
         Relationships: []

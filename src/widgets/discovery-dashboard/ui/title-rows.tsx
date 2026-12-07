@@ -7,6 +7,7 @@ import { posterUrl } from "@/shared/api/tmdb/client";
 import { ReleaseBadge } from "@/features/release-window";
 import { CardLogo, detailLink, useHoverPreview } from "./title-preview";
 import { t } from "@/shared/i18n";
+import { OnServerBadge } from "@/features/library";
 
 /** Item de fileira normalizado (filme ou série). */
 export interface RowItem {
@@ -153,7 +154,7 @@ export function StaticRow({ title, items }: { title: ReactNode; items: RowItem[]
   );
 }
 
-function RowTitle({ children }: { children: ReactNode }) {
+export function RowTitle({ children }: { children: ReactNode }) {
   return (
     <h2 className="text-lg font-semibold tracking-tight sm:text-xl md:text-2xl">
       {children}
@@ -162,7 +163,7 @@ function RowTitle({ children }: { children: ReactNode }) {
 }
 
 /** Trilho horizontal com setas que avançam uma "página" por vez. */
-function Rail({ children }: { children: ReactNode }) {
+export function Rail({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [canLeft, setCanLeft] = useState(false);
   const [canRight, setCanRight] = useState(false);
@@ -240,7 +241,7 @@ function RowStrip({ items }: { items: RowItem[] }) {
 }
 
 // ~2 / 3 / 4 / 5 cards por tela; maiores que antes (pedido: "tá tudo muito pequeno")
-const CARD_WIDTH =
+export const CARD_WIDTH =
   "w-[44vw] sm:w-[30vw] md:w-[29vw] lg:w-[22.5vw] xl:w-[18vw] max-w-[420px]";
 
 function LandscapeCard({ item }: { item: RowItem }) {
@@ -271,6 +272,7 @@ function LandscapeCard({ item }: { item: RowItem }) {
         {item.kind === "movie" && (
           <ReleaseBadge movieId={item.id} releaseDate={item.alwaysCheckRelease ? null : item.movie?.release_date} className="absolute left-2 top-2" />
         )}
+        <OnServerBadge tmdbId={item.id} kind={item.kind} className="absolute right-2 top-2" />
       </Link>
       {preview}
     </div>
@@ -379,6 +381,7 @@ function Top10Card({ item, rank }: { item: RowItem; rank: number }) {
               className="absolute bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap"
             />
           )}
+          <OnServerBadge tmdbId={item.id} kind={item.kind} className="absolute right-1.5 top-1.5" />
         </span>
       </Link>
       {preview}

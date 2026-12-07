@@ -5,6 +5,7 @@ import { Button } from '@/shared/ui/button'
 import { StarRating } from '@/features/ratings'
 import { ReminderButton, useReminder } from '@/features/reminders'
 import { useRemoveFromWatchlist } from '../hooks/use-watchlist'
+import { OnServerBadge } from '@/features/library'
 import type { Database } from '@/lib/database.types'
 import { t, uiLocale } from '@/shared/i18n'
 
@@ -79,6 +80,7 @@ export function WatchlistCard({ item }: WatchlistCardProps) {
             <span />
           )}
           <div className="flex flex-col items-end gap-1">
+            <OnServerBadge tmdbId={item.tmdb_id} kind={isTv ? 'tv' : 'movie'} />
             {isTv && (
               <span className="rounded-md bg-black/70 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur-sm">
                 {t('Série')}

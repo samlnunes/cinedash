@@ -34,10 +34,11 @@ import { useIsInWatchlist, useToggleWatchlist } from "@/features/watchlist";
 import {
   RequestAction,
 } from "@/features/requests";
-import { JellyfinBadge, useJellyfinAvailability } from "@/features/jellyfin";
+import { useJellyfinAvailability } from "@/features/jellyfin";
 import { StarRating } from "@/features/ratings";
 import { CreatePostModal } from "@/features/feed";
 import { selectTrailer } from "@/entities/movie";
+import { QualityBadges } from "@/features/library";
 
 const JELLYFIN_URL = import.meta.env.VITE_JELLYFIN_URL;
 
@@ -162,7 +163,7 @@ export function TvDetailsView({ tvId }: TvDetailsViewProps) {
           </div>
 
           <div className="mt-3 flex flex-wrap gap-1.5 empty:hidden">
-            <JellyfinBadge tmdbId={detail.id} />
+            <QualityBadges tmdbId={detail.id} kind="tv" />
           </div>
 
           <ExpandableOverview

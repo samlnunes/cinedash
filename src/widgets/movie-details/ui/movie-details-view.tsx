@@ -29,9 +29,10 @@ import { useIsInWatchlist, useToggleWatchlist } from "@/features/watchlist";
 import {
   RequestAction,
 } from "@/features/requests";
-import { JellyfinBadge, useJellyfinAvailability } from "@/features/jellyfin";
+import { useJellyfinAvailability } from "@/features/jellyfin";
 import { StarRating } from "@/features/ratings";
 import { CreatePostModal } from "@/features/feed";
+import { QualityBadges } from "@/features/library";
 
 interface MovieDetailsViewProps {
   movieId: number;
@@ -187,7 +188,7 @@ function HeroSection({
         </div>
 
         <div className="mt-3 flex flex-wrap gap-1.5 empty:hidden">
-          <JellyfinBadge tmdbId={movie.id} />
+          <QualityBadges tmdbId={movie.id} kind="movie" />
         </div>
 
         <ExpandableOverview text={overview} className="mt-5 max-w-2xl" />

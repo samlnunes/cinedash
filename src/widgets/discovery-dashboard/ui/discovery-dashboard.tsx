@@ -33,6 +33,7 @@ import { useRecommendations } from "@/features/recommendations";
 import { RequestButton } from "@/features/requests";
 import { CreatePostModal } from "@/features/feed";
 import { HeroBillboard } from "./hero-billboard";
+import { ContinueRow } from "./continue-row";
 import {
   QueryRow,
   StaticRow,
@@ -42,6 +43,7 @@ import {
   fromTv,
 } from "./title-rows";
 import { t } from "@/shared/i18n";
+import { OnServerBadge } from "@/features/library";
 
 /** Fileiras por gênero (IDs de gênero de filme da TMDB). */
 const GENRE_ROWS = [
@@ -68,6 +70,8 @@ export function DiscoveryDashboard() {
 
       {/* Fileiras no estilo Netflix */}
       <div className="relative z-10 space-y-8 md:space-y-10">
+        <ContinueRow />
+
         <QueryRow
           title={t("Top 10 filmes de hoje")}
           variant="top10"
@@ -221,6 +225,7 @@ export function ExploreDashboard() {
                 key={`${(movie as any).media_type ?? "movie"}-${movie.id}`}
                 movie={movie}
                 posterOverlay={<SharePostButton movie={movie} />}
+                badge={<OnServerBadge tmdbId={movie.id} kind={(movie as any).media_type === "tv" ? "tv" : "movie"} />}
                 actions={
                   <div className="flex flex-col gap-1">
                     <WatchlistToggle movie={movie} />

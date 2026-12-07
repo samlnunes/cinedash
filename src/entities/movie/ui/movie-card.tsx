@@ -9,9 +9,11 @@ interface MovieCardProps {
   movie: Movie & { media_type?: string; name?: string; first_air_date?: string }
   actions?: ReactNode
   posterOverlay?: ReactNode
+  /** Selo no canto superior direito do pôster (ex.: Disponível). */
+  badge?: ReactNode
 }
 
-export function MovieCard({ movie, actions, posterOverlay }: MovieCardProps) {
+export function MovieCard({ movie, actions, posterOverlay, badge }: MovieCardProps) {
   const isTv = movie.media_type === 'tv'
   const title = isTv ? (movie.name ?? movie.title) : movie.title
   const date = isTv ? (movie.first_air_date ?? movie.release_date) : movie.release_date
@@ -45,6 +47,7 @@ export function MovieCard({ movie, actions, posterOverlay }: MovieCardProps) {
             {rating}
           </span>
         )}
+        {badge && <span className="absolute right-2 top-2">{badge}</span>}
       </Link>
       {posterOverlay && (
         <div className="absolute right-2 top-2 z-10 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">

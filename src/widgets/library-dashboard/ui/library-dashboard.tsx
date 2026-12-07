@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { posterUrl } from "@/shared/api/tmdb/client";
 import { useLibrary, type LibraryItem } from "@/features/library";
 import { t } from "@/shared/i18n";
+import { PickTonight } from "./pick-tonight";
 
 const JELLYFIN_URL = import.meta.env.VITE_JELLYFIN_URL;
 const IMAGE_BASE = import.meta.env.VITE_TMDB_IMAGE_BASE;
@@ -103,13 +104,16 @@ export function LibraryDashboard() {
 
   return (
     <div className="space-y-10">
-      <header>
-        <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">{t("Catálogo")}</h1>
-        {!isLoading && (
-          <p className="mt-1 text-muted-foreground">
-            {t("{f} filmes e {s} séries prontos pra assistir agora", { f: nMovies, s: nTv })}
-          </p>
-        )}
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">{t("Catálogo")}</h1>
+          {!isLoading && (
+            <p className="mt-1 text-muted-foreground">
+              {t("{f} filmes e {s} séries prontos pra assistir agora", { f: nMovies, s: nTv })}
+            </p>
+          )}
+        </div>
+        {items.length > 0 && <PickTonight items={items} />}
       </header>
 
       {/* Chegou agora */}
