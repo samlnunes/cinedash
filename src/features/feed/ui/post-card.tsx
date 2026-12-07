@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState } from "react";
 
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -7,15 +7,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/avatar";
 import { Button } from "@/shared/ui/button";
 import { posterUrl, tmdbFetch } from "@/shared/api/tmdb/client";
 import { useAuthStore } from "@/features/auth";
-import {
-  useComments,
-  useAddComment,
-  useAllProfiles,
-  useDeleteComment,
-  useDeletePost,
-} from "../hooks/use-feed";
+import { useComments, useDeletePost } from "../hooks/use-feed";
 import { ShareStoryButton } from "./share-story";
-import { MentionInput } from "./mention-input";
+import { CommentsBlock, type CommentData } from "./comments";
 import { ReactionBar } from "./reaction-bar";
 import { DigestCard, type DigestMeta } from "./digest-card";
 import { useRateWatchedPost } from "../hooks/use-engagement";
@@ -416,7 +410,12 @@ function PostFooter({
   compact?: boolean;
 }) {
   const [showComments, setShowComments] = useState(defaultShowComments);
+  const [userOpened, setUserOpened] = useState(false);
   const { data: comments } = useComments(post.id);
+  const openComments = () => {
+    setShowComments(true);
+    setUserOpened(true);
+  };
   const nComments = comments?.length ?? 0;
 
   return (
@@ -430,7 +429,7 @@ function PostFooter({
               ? "bg-accent text-foreground"
               : "text-muted-foreground hover:bg-accent hover:text-foreground"
           }
-          onClick={() => setShowComments(!showComments)}
+          onClick={() => (showComments ? setShowComments(false) : openComments())}
           aria-expanded={showComments}
           aria-label={t("comentários")}
         >
@@ -469,11 +468,15 @@ function PostFooter({
         </div>
       </div>
 
-      {showComments && (
-        <div className="mt-3">
-          <CommentsSection postId={post.id} comments={comments as any} />
-        </div>
-      )}
+      <CommentsBlock
+        postId={post.id}
+        postAuthorId={post.user_id}
+        kind={post.kind ?? "manual"}
+        comments={comments as CommentData[] | undefined}
+        open={showComments}
+        onOpen={openComments}
+        focusInput={userOpened}
+      />
     </div>
   );
 }
@@ -493,202 +496,6 @@ function ExpandableText({ text, large }: { text: string; large?: boolean }) {
           {expanded ? t("ver menos") : t("ver mais")}
         </button>
       )}
-    </div>
-  );
-}
-
-interface CommentData {
-  id: string;
-  user_id: string;
-  body: string;
-  parent_id?: string | null;
-  created_at: string;
-  profiles: { display_name: string; avatar_url: string | null } | null;
-}
-
-function CommentBody({ text }: { text: string }) {
-  const { data: profiles } = useAllProfiles();
-  const names = (profiles?.map((p) => p.display_name) ?? []).sort(
-    (a, b) => b.length - a.length,
-  );
-
-  const parts: { text: string; mention: boolean }[] = [];
-  let remaining = text;
-
-  while (remaining.length > 0) {
-    const atIdx = remaining.indexOf("@");
-    if (atIdx === -1) {
-      parts.push({ text: remaining, mention: false });
-      break;
-    }
-
-    if (atIdx > 0) {
-      parts.push({ text: remaining.slice(0, atIdx), mention: false });
-      remaining = remaining.slice(atIdx);
-    }
-
-    const after = remaining.slice(1);
-    const matched = names.find((n) => after.startsWith(n));
-    if (matched) {
-      parts.push({ text: `@${matched}`, mention: true });
-      remaining = remaining.slice(1 + matched.length);
-    } else {
-      parts.push({ text: "@", mention: false });
-      remaining = remaining.slice(1);
-    }
-  }
-
-  return (
-    <span className="text-sm leading-relaxed">
-      {parts.map((part, i) =>
-        part.mention ? (
-          <span key={i} className="text-blue-500 font-medium">
-            {part.text}
-          </span>
-        ) : (
-          <span key={i}>{part.text}</span>
-        ),
-      )}
-    </span>
-  );
-}
-
-function CommentsSection({
-  postId,
-  comments,
-}: {
-  postId: string;
-  comments: CommentData[] | undefined;
-}) {
-  const [text, setText] = useState("");
-  const [replyTo, setReplyTo] = useState<{ id: string; name: string } | null>(
-    null,
-  );
-  const [mentionedIds, setMentionedIds] = useState<Set<string>>(new Set());
-  const addComment = useAddComment();
-  const deleteComment = useDeleteComment();
-  const userId = useAuthStore((s) => s.user?.id);
-
-  const handleMention = useCallback((id: string) => {
-    setMentionedIds((prev) => new Set(prev).add(id));
-  }, []);
-
-  const handleSubmit = () => {
-    if (!text.trim()) return;
-    addComment.mutate({
-      postId,
-      body: text.trim(),
-      parentId: replyTo?.id,
-      mentionedUserIds: [...mentionedIds],
-    });
-    setText("");
-    setReplyTo(null);
-    setMentionedIds(new Set());
-  };
-
-  const topLevel = comments?.filter((c) => !c.parent_id) ?? [];
-  const repliesMap = new Map<string, CommentData[]>();
-  for (const c of comments ?? []) {
-    if (c.parent_id) {
-      const list = repliesMap.get(c.parent_id) ?? [];
-      list.push(c);
-      repliesMap.set(c.parent_id, list);
-    }
-  }
-
-  const renderComment = (comment: CommentData, indent: boolean) => {
-    const profile = comment.profiles;
-    const initials = (profile?.display_name ?? "?")[0].toUpperCase();
-    const isOwner = userId === comment.user_id;
-
-    return (
-      <div key={comment.id} className={`flex gap-2 ${indent ? "ml-8" : ""}`}>
-        <Avatar className="size-6 shrink-0">
-          <AvatarImage src={profile?.avatar_url ?? undefined} />
-          <AvatarFallback className="text-[9px]">{initials}</AvatarFallback>
-        </Avatar>
-        <div className="min-w-0 flex-1">
-          <p className="text-xs">
-            <span className="font-medium">{profile?.display_name}</span>
-            <span className="text-muted-foreground ml-1.5">
-              {formatRelative(comment.created_at)}
-            </span>
-          </p>
-          <CommentBody text={comment.body} />
-          <div className="flex gap-2 mt-0.5">
-            <button
-              onClick={() =>
-                setReplyTo({
-                  id: comment.id,
-                  name: profile?.display_name ?? "",
-                })
-              }
-              className="text-[11px] text-muted-foreground hover:text-foreground"
-            >
-              {t("Responder")}
-            </button>
-            {isOwner && (
-              <button
-                onClick={() =>
-                  deleteComment.mutate({ commentId: comment.id, postId })
-                }
-                className="text-[11px] text-muted-foreground hover:text-destructive"
-              >
-                {t("Excluir")}
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  return (
-    <div className="space-y-3 rounded-xl bg-muted/30 px-4 py-3">
-      {topLevel.map((comment) => (
-        <div key={comment.id} className="space-y-2">
-          {renderComment(comment, false)}
-          {repliesMap
-            .get(comment.id)
-            ?.map((reply) => renderComment(reply, true))}
-        </div>
-      ))}
-
-      {replyTo && (
-        <div className="flex items-center gap-1 text-xs text-muted-foreground">
-          <span>
-            {t("Respondendo a")} <strong>{replyTo.name}</strong>
-          </span>
-          <button
-            onClick={() => setReplyTo(null)}
-            className="hover:text-foreground ml-1"
-          >
-            ✕
-          </button>
-        </div>
-      )}
-
-      <div className="flex items-center gap-2">
-        <MentionInput
-          value={text}
-          onChange={setText}
-          onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-          onMention={handleMention}
-          placeholder={
-            replyTo
-              ? t("Responder {name}...", { name: replyTo.name })
-              : t("Escrever comentário...")
-          }
-        />
-        <Button
-          size="sm"
-          className="h-9"
-          onClick={handleSubmit}
-          disabled={!text.trim() || addComment.isPending}
-        >
-          {t("Enviar")}
-        </Button>
-      </div>
     </div>
   );
 }

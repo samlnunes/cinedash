@@ -145,12 +145,16 @@ export function MentionInput({
   onKeyDown,
   onMention,
   placeholder,
+  className,
+  autoFocus,
 }: {
   value: string;
   onChange: (value: string) => void;
   onKeyDown: (e: React.KeyboardEvent) => void;
   onMention: (userId: string) => void;
   placeholder: string;
+  className?: string;
+  autoFocus?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -202,7 +206,8 @@ export function MentionInput({
             300,
           )
         }
-        className="h-9 text-base sm:text-sm"
+        autoFocus={autoFocus}
+        className={className ?? "h-9 text-base sm:text-sm"}
       />
     </div>
   );
