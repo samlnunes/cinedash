@@ -116,7 +116,7 @@ export function LibraryDashboard() {
       {recent.length > 0 && (
         <section aria-label={t("Chegou agora")}>
           <h2 className="mb-3 text-lg font-semibold">{t("Chegou agora")}</h2>
-          <div className="scrollbar-none -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+          <div className="scrollbar-none -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:-mx-[4vw] sm:scroll-px-[4vw] sm:gap-4 sm:px-[4vw]">
             {recent.map((i) => (
               <article
                 key={i.jellyfin_id}
