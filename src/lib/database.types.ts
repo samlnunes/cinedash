@@ -212,6 +212,18 @@ export interface Database {
           },
         ]
       }
+      server_health: {
+        Row: { id: number; ts: string; cpu_pct: number | null; load1: number | null; temp_c: number | null; ram_pct: number | null; disk_pct: number | null; streams: number; transcodes: number; sessions: Json }
+        Insert: { id?: number; ts?: string; cpu_pct?: number | null; load1?: number | null; temp_c?: number | null; ram_pct?: number | null; disk_pct?: number | null; streams?: number; transcodes?: number; sessions?: Json }
+        Update: { id?: number; ts?: string; cpu_pct?: number | null; load1?: number | null; temp_c?: number | null; ram_pct?: number | null; disk_pct?: number | null; streams?: number; transcodes?: number; sessions?: Json }
+        Relationships: []
+      }
+      server_events: {
+        Row: { id: number; ts: string; kind: string; severity: string; title: string; detail: string | null; meta: Json; key: string | null; last_seen: string; count: number; resolved_at: string | null }
+        Insert: { id?: number; ts?: string; kind: string; severity?: string; title: string; detail?: string | null; meta?: Json; key?: string | null; last_seen?: string; count?: number; resolved_at?: string | null }
+        Update: { id?: number; ts?: string; kind?: string; severity?: string; title?: string; detail?: string | null; meta?: Json; key?: string | null; last_seen?: string; count?: number; resolved_at?: string | null }
+        Relationships: []
+      }
       continue_watching: {
         Row: { user_id: string; items: Json; updated_at: string }
         Insert: { user_id: string; items?: Json; updated_at?: string }
@@ -545,7 +557,12 @@ export interface Database {
         ]
       }
     }
-    Views: Record<string, never>
+    Views: {
+      server_health_5m: {
+        Row: { bucket: string; cpu_pct: number | null; temp_c: number | null; ram_pct: number | null; streams: number; transcodes: number }
+        Relationships: []
+      }
+    }
     Functions: Record<string, never>
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>

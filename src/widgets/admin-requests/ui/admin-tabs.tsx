@@ -6,6 +6,7 @@ export function AdminTabs() {
   const tabs = [
     { to: "/admin/requests", label: t("Pedidos") },
     { to: "/admin/users", label: t("Usuários") },
+    { to: "/admin/servidor", label: t("Servidor") },
   ] as const;
   return (
     <nav className="flex gap-6 border-b text-sm font-medium">

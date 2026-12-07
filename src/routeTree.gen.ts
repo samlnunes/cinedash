@@ -27,6 +27,7 @@ import { Route as ProtectedTvTvIdRouteImport } from './pages/_protected/tv.$tvId
 import { Route as ProtectedPostPostIdRouteImport } from './pages/_protected/post.$postId'
 import { Route as ProtectedMovieMovieIdRouteImport } from './pages/_protected/movie.$movieId'
 import { Route as ProtectedAdminUsersRouteImport } from './pages/_protected/admin.users'
+import { Route as ProtectedAdminServidorRouteImport } from './pages/_protected/admin.servidor'
 import { Route as ProtectedAdminRequestsRouteImport } from './pages/_protected/admin.requests'
 
 const LoginRoute = LoginRouteImport.update({
@@ -118,6 +119,11 @@ const ProtectedAdminUsersRoute = ProtectedAdminUsersRouteImport.update({
   path: '/admin/users',
   getParentRoute: () => ProtectedRoute,
 } as any)
+const ProtectedAdminServidorRoute = ProtectedAdminServidorRouteImport.update({
+  id: '/admin/servidor',
+  path: '/admin/servidor',
+  getParentRoute: () => ProtectedRoute,
+} as any)
 const ProtectedAdminRequestsRoute = ProtectedAdminRequestsRouteImport.update({
   id: '/admin/requests',
   path: '/admin/requests',
@@ -139,6 +145,7 @@ export interface FileRoutesByFullPath {
   '/watchlist': typeof ProtectedWatchlistRoute
   '/share/$token': typeof ShareTokenRoute
   '/admin/requests': typeof ProtectedAdminRequestsRoute
+  '/admin/servidor': typeof ProtectedAdminServidorRoute
   '/admin/users': typeof ProtectedAdminUsersRoute
   '/movie/$movieId': typeof ProtectedMovieMovieIdRoute
   '/post/$postId': typeof ProtectedPostPostIdRoute
@@ -159,6 +166,7 @@ export interface FileRoutesByTo {
   '/share/$token': typeof ShareTokenRoute
   '/': typeof ProtectedIndexRoute
   '/admin/requests': typeof ProtectedAdminRequestsRoute
+  '/admin/servidor': typeof ProtectedAdminServidorRoute
   '/admin/users': typeof ProtectedAdminUsersRoute
   '/movie/$movieId': typeof ProtectedMovieMovieIdRoute
   '/post/$postId': typeof ProtectedPostPostIdRoute
@@ -181,6 +189,7 @@ export interface FileRoutesById {
   '/share/$token': typeof ShareTokenRoute
   '/_protected/': typeof ProtectedIndexRoute
   '/_protected/admin/requests': typeof ProtectedAdminRequestsRoute
+  '/_protected/admin/servidor': typeof ProtectedAdminServidorRoute
   '/_protected/admin/users': typeof ProtectedAdminUsersRoute
   '/_protected/movie/$movieId': typeof ProtectedMovieMovieIdRoute
   '/_protected/post/$postId': typeof ProtectedPostPostIdRoute
@@ -203,6 +212,7 @@ export interface FileRouteTypes {
     | '/watchlist'
     | '/share/$token'
     | '/admin/requests'
+    | '/admin/servidor'
     | '/admin/users'
     | '/movie/$movieId'
     | '/post/$postId'
@@ -223,6 +233,7 @@ export interface FileRouteTypes {
     | '/share/$token'
     | '/'
     | '/admin/requests'
+    | '/admin/servidor'
     | '/admin/users'
     | '/movie/$movieId'
     | '/post/$postId'
@@ -244,6 +255,7 @@ export interface FileRouteTypes {
     | '/share/$token'
     | '/_protected/'
     | '/_protected/admin/requests'
+    | '/_protected/admin/servidor'
     | '/_protected/admin/users'
     | '/_protected/movie/$movieId'
     | '/_protected/post/$postId'
@@ -384,6 +396,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedAdminUsersRouteImport
       parentRoute: typeof ProtectedRoute
     }
+    '/_protected/admin/servidor': {
+      id: '/_protected/admin/servidor'
+      path: '/admin/servidor'
+      fullPath: '/admin/servidor'
+      preLoaderRoute: typeof ProtectedAdminServidorRouteImport
+      parentRoute: typeof ProtectedRoute
+    }
     '/_protected/admin/requests': {
       id: '/_protected/admin/requests'
       path: '/admin/requests'
@@ -407,6 +426,7 @@ interface ProtectedRouteChildren {
   ProtectedWatchlistRoute: typeof ProtectedWatchlistRoute
   ProtectedIndexRoute: typeof ProtectedIndexRoute
   ProtectedAdminRequestsRoute: typeof ProtectedAdminRequestsRoute
+  ProtectedAdminServidorRoute: typeof ProtectedAdminServidorRoute
   ProtectedAdminUsersRoute: typeof ProtectedAdminUsersRoute
   ProtectedMovieMovieIdRoute: typeof ProtectedMovieMovieIdRoute
   ProtectedPostPostIdRoute: typeof ProtectedPostPostIdRoute
@@ -426,6 +446,7 @@ const ProtectedRouteChildren: ProtectedRouteChildren = {
   ProtectedWatchlistRoute: ProtectedWatchlistRoute,
   ProtectedIndexRoute: ProtectedIndexRoute,
   ProtectedAdminRequestsRoute: ProtectedAdminRequestsRoute,
+  ProtectedAdminServidorRoute: ProtectedAdminServidorRoute,
   ProtectedAdminUsersRoute: ProtectedAdminUsersRoute,
   ProtectedMovieMovieIdRoute: ProtectedMovieMovieIdRoute,
   ProtectedPostPostIdRoute: ProtectedPostPostIdRoute,
