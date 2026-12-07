@@ -16,6 +16,7 @@ import { Route as ShareTokenRouteImport } from './pages/share.$token'
 import { Route as ProtectedWatchlistRouteImport } from './pages/_protected/watchlist'
 import { Route as ProtectedUpcomingRouteImport } from './pages/_protected/upcoming'
 import { Route as ProtectedSeriesRouteImport } from './pages/_protected/series'
+import { Route as ProtectedRetrospectivaRouteImport } from './pages/_protected/retrospectiva'
 import { Route as ProtectedRequestsRouteImport } from './pages/_protected/requests'
 import { Route as ProtectedProfileRouteImport } from './pages/_protected/profile'
 import { Route as ProtectedLibraryRouteImport } from './pages/_protected/library'
@@ -60,6 +61,11 @@ const ProtectedUpcomingRoute = ProtectedUpcomingRouteImport.update({
 const ProtectedSeriesRoute = ProtectedSeriesRouteImport.update({
   id: '/series',
   path: '/series',
+  getParentRoute: () => ProtectedRoute,
+} as any)
+const ProtectedRetrospectivaRoute = ProtectedRetrospectivaRouteImport.update({
+  id: '/retrospectiva',
+  path: '/retrospectiva',
   getParentRoute: () => ProtectedRoute,
 } as any)
 const ProtectedRequestsRoute = ProtectedRequestsRouteImport.update({
@@ -127,6 +133,7 @@ export interface FileRoutesByFullPath {
   '/library': typeof ProtectedLibraryRoute
   '/profile': typeof ProtectedProfileRoute
   '/requests': typeof ProtectedRequestsRoute
+  '/retrospectiva': typeof ProtectedRetrospectivaRoute
   '/series': typeof ProtectedSeriesRoute
   '/upcoming': typeof ProtectedUpcomingRoute
   '/watchlist': typeof ProtectedWatchlistRoute
@@ -145,6 +152,7 @@ export interface FileRoutesByTo {
   '/library': typeof ProtectedLibraryRoute
   '/profile': typeof ProtectedProfileRoute
   '/requests': typeof ProtectedRequestsRoute
+  '/retrospectiva': typeof ProtectedRetrospectivaRoute
   '/series': typeof ProtectedSeriesRoute
   '/upcoming': typeof ProtectedUpcomingRoute
   '/watchlist': typeof ProtectedWatchlistRoute
@@ -166,6 +174,7 @@ export interface FileRoutesById {
   '/_protected/library': typeof ProtectedLibraryRoute
   '/_protected/profile': typeof ProtectedProfileRoute
   '/_protected/requests': typeof ProtectedRequestsRoute
+  '/_protected/retrospectiva': typeof ProtectedRetrospectivaRoute
   '/_protected/series': typeof ProtectedSeriesRoute
   '/_protected/upcoming': typeof ProtectedUpcomingRoute
   '/_protected/watchlist': typeof ProtectedWatchlistRoute
@@ -188,6 +197,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/profile'
     | '/requests'
+    | '/retrospectiva'
     | '/series'
     | '/upcoming'
     | '/watchlist'
@@ -206,6 +216,7 @@ export interface FileRouteTypes {
     | '/library'
     | '/profile'
     | '/requests'
+    | '/retrospectiva'
     | '/series'
     | '/upcoming'
     | '/watchlist'
@@ -226,6 +237,7 @@ export interface FileRouteTypes {
     | '/_protected/library'
     | '/_protected/profile'
     | '/_protected/requests'
+    | '/_protected/retrospectiva'
     | '/_protected/series'
     | '/_protected/upcoming'
     | '/_protected/watchlist'
@@ -293,6 +305,13 @@ declare module '@tanstack/react-router' {
       path: '/series'
       fullPath: '/series'
       preLoaderRoute: typeof ProtectedSeriesRouteImport
+      parentRoute: typeof ProtectedRoute
+    }
+    '/_protected/retrospectiva': {
+      id: '/_protected/retrospectiva'
+      path: '/retrospectiva'
+      fullPath: '/retrospectiva'
+      preLoaderRoute: typeof ProtectedRetrospectivaRouteImport
       parentRoute: typeof ProtectedRoute
     }
     '/_protected/requests': {
@@ -382,6 +401,7 @@ interface ProtectedRouteChildren {
   ProtectedLibraryRoute: typeof ProtectedLibraryRoute
   ProtectedProfileRoute: typeof ProtectedProfileRoute
   ProtectedRequestsRoute: typeof ProtectedRequestsRoute
+  ProtectedRetrospectivaRoute: typeof ProtectedRetrospectivaRoute
   ProtectedSeriesRoute: typeof ProtectedSeriesRoute
   ProtectedUpcomingRoute: typeof ProtectedUpcomingRoute
   ProtectedWatchlistRoute: typeof ProtectedWatchlistRoute
@@ -400,6 +420,7 @@ const ProtectedRouteChildren: ProtectedRouteChildren = {
   ProtectedLibraryRoute: ProtectedLibraryRoute,
   ProtectedProfileRoute: ProtectedProfileRoute,
   ProtectedRequestsRoute: ProtectedRequestsRoute,
+  ProtectedRetrospectivaRoute: ProtectedRetrospectivaRoute,
   ProtectedSeriesRoute: ProtectedSeriesRoute,
   ProtectedUpcomingRoute: ProtectedUpcomingRoute,
   ProtectedWatchlistRoute: ProtectedWatchlistRoute,

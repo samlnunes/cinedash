@@ -2,7 +2,7 @@
 export function DetailsHeroSkeleton() {
   return (
     <div>
-      <div className="relative left-1/2 -ml-[50vw] w-screen -mt-[var(--page-top)] h-[75svh] min-h-[480px] animate-pulse bg-muted md:h-[88svh] md:min-h-[600px]">
+      <div style={{ viewTransitionName: "hero-media" }} className="relative left-1/2 -ml-[50vw] w-screen -mt-[var(--page-top)] h-[75svh] min-h-[480px] animate-pulse bg-muted md:h-[88svh] md:min-h-[600px]">
         <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-background to-transparent" />
         <div className="absolute inset-x-0 bottom-24 px-4 sm:px-[4%]">
           <div className="max-w-2xl space-y-4">

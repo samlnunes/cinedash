@@ -8,6 +8,7 @@ import { ReleaseBadge } from "@/features/release-window";
 import { CardLogo, detailLink, useHoverPreview } from "./title-preview";
 import { t } from "@/shared/i18n";
 import { OnServerBadge } from "@/features/library";
+import { markHeroTransition } from "@/shared/lib/view-transition";
 
 /** Item de fileira normalizado (filme ou série). */
 export interface RowItem {
@@ -257,6 +258,7 @@ function LandscapeCard({ item }: { item: RowItem }) {
       <Link
         {...detailLink(item)}
         aria-label={item.title}
+        onClick={markHeroTransition}
         className="relative block aspect-video overflow-hidden rounded-md bg-muted shadow-sm outline-none ring-0 ring-white/0 transition-[box-shadow] duration-300 focus-visible:ring-2 focus-visible:ring-white/70"
       >
         <img
@@ -363,6 +365,7 @@ function Top10Card({ item, rank }: { item: RowItem; rank: number }) {
       <Link
         {...detailLink(item)}
         aria-label={t("{rank}º: {title}", { rank, title: item.title })}
+        onClick={markHeroTransition}
         className="group/top flex items-end outline-none"
       >
         <RankNumber rank={rank} />

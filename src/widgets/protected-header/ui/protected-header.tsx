@@ -146,7 +146,7 @@ export function ProtectedHeader() {
   return (
     <>
       <header
-        className={`fixed inset-x-0 top-0 z-50 transition-colors duration-500 ${
+        className={`vt-header fixed inset-x-0 top-0 z-50 transition-colors duration-500 ${
           overlay
             ? "bg-gradient-to-b from-black/75 via-black/30 to-transparent text-white"
             : "bg-background/95 text-foreground shadow-[0_1px_0_0_var(--border)] backdrop-blur-md"
@@ -290,7 +290,7 @@ function MobileTabBar({
   return (
     <nav
       aria-label={t("Navegação principal")}
-      className="fixed inset-x-0 bottom-0 z-50 border-t bg-background/95 backdrop-blur-md md:hidden pb-[env(safe-area-inset-bottom)]"
+      className="vt-tabbar fixed inset-x-0 bottom-0 z-50 border-t bg-background/95 backdrop-blur-md md:hidden pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="flex h-14 items-stretch">
         {items.map(({ to, label, icon: Icon }) => {

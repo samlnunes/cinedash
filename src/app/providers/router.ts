@@ -6,6 +6,8 @@ export const router = createRouter({
   routeTree,
   defaultPreload: 'intent',
   scrollRestoration: true,
+  // Transição suave entre páginas (o pôster clicado vira o banner do detalhe)
+  defaultViewTransition: true,
   defaultNotFoundComponent: NotFound,
 })
 

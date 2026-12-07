@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { posterUrl } from '@/shared/api/tmdb/client'
 import { HeroTrailer } from './movie-trailer'
+import { HERO_TRANSITION } from '@/shared/lib/view-transition'
 
 /** Botão principal do hero (branco sólido, estilo "Assistir"). */
 export const heroPrimaryButtonClass =
@@ -33,7 +34,8 @@ export function DetailsHero({ backdropPath, posterPath, trailerKey, children }: 
           src={posterUrl(art, 'original')}
           alt=""
           aria-hidden
-          className="absolute inset-0 h-full w-full object-cover object-[center_20%] animate-in fade-in duration-700"
+          style={{ viewTransitionName: HERO_TRANSITION }}
+          className="absolute inset-0 h-full w-full object-cover object-[center_20%]"
         />
       ) : (
         <div className="absolute inset-0 bg-muted" />

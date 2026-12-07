@@ -4,6 +4,7 @@ import { Star, Tv } from 'lucide-react'
 import { posterUrl } from '@/shared/api/tmdb/client'
 import type { Movie } from '../model/movie.types'
 import { t } from '@/shared/i18n'
+import { markHeroTransition } from '@/shared/lib/view-transition'
 
 interface MovieCardProps {
   movie: Movie & { media_type?: string; name?: string; first_air_date?: string }
@@ -27,6 +28,7 @@ export function MovieCard({ movie, actions, posterOverlay, badge }: MovieCardPro
       <Link
         to={linkTo}
         params={linkParams}
+        onClick={markHeroTransition}
         className="relative block aspect-[2/3] overflow-hidden rounded-xl bg-muted shadow-lg shadow-black/30 ring-1 ring-white/5 outline-none transition-all duration-300 group-hover:shadow-2xl group-hover:shadow-black/50 group-hover:ring-white/20 focus-visible:ring-2 focus-visible:ring-ring md:group-hover:-translate-y-1"
       >
         <img

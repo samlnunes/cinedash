@@ -211,3 +211,32 @@ code {
     }
   }
 }
+
+/* Transições entre páginas (View Transitions): fade curto na página,
+   header e barra de abas parados, e a imagem do card crescendo até o banner. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+}
+::view-transition-group(hero-media) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-old(hero-media),
+::view-transition-new(hero-media) {
+  height: 100%;
+  object-fit: cover;
+}
+.vt-header {
+  view-transition-name: site-header;
+}
+.vt-tabbar {
+  view-transition-name: tab-bar;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

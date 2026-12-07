@@ -34,6 +34,7 @@ import { RequestButton } from "@/features/requests";
 import { CreatePostModal } from "@/features/feed";
 import { HeroBillboard } from "./hero-billboard";
 import { ContinueRow } from "./continue-row";
+import { YearReviewBanner } from "@/widgets/year-review";
 import {
   QueryRow,
   StaticRow,
@@ -70,6 +71,8 @@ export function DiscoveryDashboard() {
 
       {/* Fileiras no estilo Netflix */}
       <div className="relative z-10 space-y-8 md:space-y-10">
+        <YearReviewBanner />
+
         <ContinueRow />
 
         <QueryRow

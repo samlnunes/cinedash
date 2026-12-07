@@ -7,6 +7,7 @@ import { posterUrl } from "@/shared/api/tmdb/client";
 import { useLibrary, type LibraryItem } from "@/features/library";
 import { t } from "@/shared/i18n";
 import { PickTonight } from "./pick-tonight";
+import { claimHero } from "@/shared/lib/view-transition";
 
 const JELLYFIN_URL = import.meta.env.VITE_JELLYFIN_URL;
 const IMAGE_BASE = import.meta.env.VITE_TMDB_IMAGE_BASE;
@@ -275,7 +276,14 @@ function PosterCard({ item: i }: { item: LibraryItem }) {
   // Link do pôster cobre o card; o botão Assistir fica por cima (sem <a> dentro de <a>)
   const cover =
     i.tmdb_id != null ? (
-      <Link {...detailsLink(i)} className="absolute inset-0 z-10" aria-label={i.title} />
+      <Link
+        {...detailsLink(i)}
+        className="absolute inset-0 z-10"
+        aria-label={i.title}
+        onClick={(e) => {
+          if (e.button === 0 && !e.metaKey && !e.ctrlKey) claimHero(e.currentTarget.parentElement?.querySelector("img"));
+        }}
+      />
     ) : (
       <a href={playUrl(i)} target="_blank" rel="noopener noreferrer" className="absolute inset-0 z-10" aria-label={i.title} />
     );
