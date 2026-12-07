@@ -50,12 +50,12 @@ function CountUp({ to, run }: { to: number; run: boolean }) {
 }
 
 /** Uma "tela" da retrospectiva, com fundo em degradê próprio. */
-function Slide({ glow, children }: { glow: string; children: (shown: boolean) => ReactNode }) {
+function Slide({ glow, className = "py-20", children }: { glow: string; className?: string; children: (shown: boolean) => ReactNode }) {
   const { ref, shown } = useReveal<HTMLElement>();
   return (
     <section
       ref={ref}
-      className="relative left-1/2 -ml-[50vw] flex min-h-[85svh] w-screen items-center overflow-hidden px-4 py-20 sm:px-[4%]"
+      className={`relative left-1/2 -ml-[50vw] flex min-h-[85svh] w-screen items-center overflow-hidden px-4 sm:px-[4%] ${className}`}
     >
       <div className={`pointer-events-none absolute inset-0 opacity-60 ${glow}`} />
       <div
@@ -129,9 +129,9 @@ export function YearReview() {
   const bestMonth = Object.entries(g.arrivals.by_month).sort((a, b) => b[1] - a[1])[0]?.[0];
 
   return (
-    <div className="-mt-6 text-white">
+    <div className="-mt-[var(--page-top)] -mb-[calc(6rem+env(safe-area-inset-bottom))] text-white md:-mb-10">
       {/* Abertura */}
-      <Slide glow="bg-[radial-gradient(ellipse_at_top,_#7c3aed_0%,_transparent_60%),radial-gradient(ellipse_at_bottom_right,_#db2777_0%,_transparent_55%)]">
+      <Slide className="min-h-[100svh] pb-20 pt-[calc(var(--page-top)+2rem)]" glow="bg-[radial-gradient(ellipse_at_top,_#7c3aed_0%,_transparent_60%),radial-gradient(ellipse_at_bottom_right,_#db2777_0%,_transparent_55%)]">
         {() => (
           <div className="text-center">
             <Kicker>{t("Retrospectiva")}</Kicker>
@@ -380,7 +380,7 @@ export function YearReview() {
       )}
 
       {/* Fim */}
-      <Slide glow="bg-[radial-gradient(ellipse_at_bottom,_#7c3aed_0%,_transparent_60%)]">
+      <Slide className="pt-20 pb-[calc(11rem+env(safe-area-inset-bottom))] md:pb-24" glow="bg-[radial-gradient(ellipse_at_bottom,_#7c3aed_0%,_transparent_60%)]">
         {() => (
           <div className="text-center">
             <Big>{t("Que venha {y}.", { y: year + 1 })}</Big>

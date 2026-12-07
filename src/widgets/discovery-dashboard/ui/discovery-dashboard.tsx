@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   SearchX,
@@ -28,7 +28,7 @@ import {
   useDiscoveryQuery,
 } from "@/features/movie-discovery";
 import { useIsInWatchlist, useToggleWatchlist } from "@/features/watchlist";
-import { useJellyfinRecent } from "@/features/jellyfin";
+import { useJellyfinRecent, type RecentJellyfinMovie } from "@/features/jellyfin";
 import { useRecommendations } from "@/features/recommendations";
 import { RequestButton } from "@/features/requests";
 import { CreatePostModal } from "@/features/feed";
@@ -44,7 +44,7 @@ import {
   fromTv,
 } from "./title-rows";
 import { t } from "@/shared/i18n";
-import { OnServerBadge } from "@/features/library";
+import { OnServerBadge, useLibrary } from "@/features/library";
 
 /** Fileiras por gênero (IDs de gênero de filme da TMDB). */
 const GENRE_ROWS = [
@@ -62,7 +62,22 @@ const GENRE_ROWS = [
 const SKELETON_COUNT = 12;
 
 export function DiscoveryDashboard() {
-  const { data: recentMovies } = useJellyfinRecent();
+  const { data: jellyfinRecent } = useJellyfinRecent();
+  const { data: library } = useLibrary();
+  // Banner: filmes mais recentes do acervo, pela data real de chegada (library_items);
+  // a lista do Jellyfin fica de reserva enquanto o acervo carrega.
+  const recentMovies = useMemo<RecentJellyfinMovie[]>(() => {
+    const movies = (library ?? []).filter((i) => i.media_type === "movie" && i.tmdb_id != null);
+    if (!movies.length) return jellyfinRecent;
+    return movies.slice(0, 12).map((i) => ({
+      jellyfin_id: i.jellyfin_id,
+      tmdb_id: String(i.tmdb_id),
+      title: i.title,
+      year: i.year,
+      rating: i.rating,
+      added_at: i.added_at,
+    }));
+  }, [library, jellyfinRecent]);
   const { data: recommendations } = useRecommendations();
 
   return (

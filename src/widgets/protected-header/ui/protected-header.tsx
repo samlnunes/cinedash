@@ -41,7 +41,8 @@ function isImmersive(pathname: string) {
   return (
     pathname === "/" ||
     pathname.startsWith("/movie/") ||
-    pathname.startsWith("/tv/")
+    pathname.startsWith("/tv/") ||
+    pathname === "/retrospectiva"
   );
 }
 
