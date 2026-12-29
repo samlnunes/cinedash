@@ -62,7 +62,10 @@ function deriveStatus(reqStatus: number | undefined, media: MediaInfo | undefine
   if (reqStatus === 3) return 'rejected'
   if (mediaStatus === 5) return 'done'
   if (hasActiveDownload) return 'downloading'
-  if (mediaStatus === 4) return 'downloading'
+  // "Parcial" sem download ativo não é "baixando": é série em exibição esperando
+  // episódio novo, ou temporada que ainda não achou versão. O servidor
+  // (push_progress.py) marca "done" quando a série está em dia e "downloading"
+  // quando há algo na fila do Sonarr.
   if (reqStatus === 2) return 'approved'
   if (reqStatus === 1) return 'pending'
   // Sem request (fallback): o título está no Radarr/Sonarr aguardando.
